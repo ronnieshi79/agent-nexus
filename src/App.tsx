@@ -423,6 +423,7 @@ export default function App() {
               onRemoveExpertFromWorkspace={store.removeExpertFromWorkspace}
               onUpdateTeamExpertRelation={store.updateTeamExpertRelation}
               onRemoveTeamExpert={store.removeTeamExpert}
+              onOpenHumanDm={store.openHumanDm}
               onStartNegotiation={(agentId) => store.startOrOpenNegotiation(agentId, true)}
               onOpenTaskSession={store.openTaskSession}
               onOpenAgentTaskSession={store.openAgentTaskSession}

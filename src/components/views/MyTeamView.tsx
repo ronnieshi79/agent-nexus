@@ -11,7 +11,6 @@ import {
   Database,
   Globe,
   MessageCircle,
-  MessageSquareCode,
   MoreHorizontal,
   Plus,
   Server,
@@ -157,6 +156,7 @@ interface MyTeamViewProps {
   onRemoveExpertFromWorkspace: (expertId: string, workspaceId: string) => void;
   onUpdateTeamExpertRelation: (expertId: string, relation: ExpertRelationType) => void;
   onRemoveTeamExpert: (expertId: string) => void;
+  onOpenHumanDm?: (expertId: string) => void;
   onStartNegotiation: (agentId: string) => void;
   onOpenTaskSession?: (taskId: string) => void;
   onOpenAgentTaskSession?: (agentId: string) => void;
@@ -353,25 +353,19 @@ export function MyTeamView({
   hiredAgents,
   privateAgents,
   hiredIds,
-  tasks,
   openMountDrawerSignal,
   teamSectionSeed,
   onClearTeamSectionSeed,
   managedZoneId: controlledManagedZoneId,
   onSelectManagedZone,
   onBreadcrumbContextChange,
-  onHireAgent,
-  onReleaseAgent,
   onLeaseAgent,
   onUpdateAgentSliceFirewall,
   onInviteTeamExpert,
-  onAssignExpertToWorkspace,
-  onRemoveExpertFromWorkspace,
   onUpdateTeamExpertRelation,
   onRemoveTeamExpert,
+  onOpenHumanDm,
   onStartNegotiation,
-  onOpenTaskSession,
-  onOpenAgentTaskSession,
   onSavePrivateAgent,
   onToggleMarketListing,
   onRecruitCategory,
@@ -488,7 +482,6 @@ export function MyTeamView({
     'all' | PrincipalRoleType
   >('all');
   const [inviteRelation, setInviteRelation] = useState<ExpertRelationType>('mutual_friend');
-  const [inviteWorkspaceId, setInviteWorkspaceId] = useState<string>('');
 
   useEffect(() => {
     if (!openActionMenuId) return;
@@ -716,27 +709,13 @@ export function MyTeamView({
     workspaces.filter((w) => w.hiredAgentIds.includes(agentId)).map((w) => w.name);
 
   const getAgentWorkStatus = (agent: ExpertAgent) => {
-    const isWorkingInCurrent = hiredIds.includes(agent.id);
     const projectNames = getProjectNamesForAgent(agent.id);
-    const activeTaskCount = tasks.filter(
-      (t) => t.assigneeId === agent.id && t.status !== 'done',
-    ).length;
 
     if (!agent.isOnlineForOrders) {
       return {
         code: 'offline' as const,
         label: '已离线',
         subLabel: '节点离线',
-        isWorkingInCurrent: false,
-        projectNames,
-      };
-    }
-    if (isWorkingInCurrent) {
-      return {
-        code: 'working' as const,
-        label: '工作中',
-        subLabel: activeTaskCount > 0 ? `当前项目 · ${activeTaskCount} 项进行中` : '当前项目驻场',
-        isWorkingInCurrent: true,
         projectNames,
       };
     }
@@ -744,16 +723,14 @@ export function MyTeamView({
       return {
         code: 'working' as const,
         label: '工作中',
-        subLabel: '其他项目驻场',
-        isWorkingInCurrent: false,
+        subLabel: '协作运行中',
         projectNames,
       };
     }
     return {
       code: 'idle' as const,
       label: '空闲待命',
-      subLabel: '可随时调度',
-      isWorkingInCurrent: false,
+      subLabel: '可随时调用',
       projectNames,
     };
   };
@@ -1914,14 +1891,14 @@ export function MyTeamView({
                 <div className="flex items-center justify-between gap-3">
                   <div className="text-xs text-slate-500">
                     {ownershipTab === 'private' && (
-                      <span>自有挂载的自建 Agent 成员，项目内免租调用，支持按需上架社区服务市场对外租赁</span>
+                      <span>自有挂载的自建 Agent 成员，支持模型底座配置、Skills/MCP 挂载及按需上架社区服务市场</span>
                     )}
                     {ownershipTab === 'external' && (
-                      <span>按周 / 按月 / 按季度租赁的专家 Agent 成员，可随时续租或调度至各项目工作区</span>
+                      <span>按周 / 按月 / 按季度租赁的专家 Agent 成员，可统一查看运行状态、续租或发起沟通</span>
                     )}
                     {ownershipTab === 'all' && (
                       <span>
-                        自建与租赁专家 Agent 成员（当前工作区：<strong className="text-slate-800">{workspace.name}</strong>）
+                        统一管理自有自建与社区租赁的专家 Agent 成员，支持模型底座、Skills/MCP 与租期管理
                       </span>
                     )}
                   </div>
@@ -1967,10 +1944,10 @@ export function MyTeamView({
                 ) : (
                   <div className="border-t border-b border-slate-200/80 bg-white mb-16">
                     {/* Desktop Column Header */}
-                    <div className="hidden @[860px]:grid @[860px]:grid-cols-[minmax(0,1fr)_140px_112px_164px_140px] @[860px]:items-center @[860px]:gap-4 px-2 py-2.5 bg-[#FAFAFA] border-b border-slate-200/80 text-[11px] font-semibold text-slate-500">
+                    <div className="hidden @[860px]:grid @[860px]:grid-cols-[minmax(0,1.05fr)_minmax(220px,0.9fr)_104px_148px_136px] @[860px]:items-center @[860px]:gap-4 px-2 py-2.5 bg-[#FAFAFA] border-b border-slate-200/80 text-[11px] font-semibold text-slate-500">
                       <div>专家 Agent</div>
+                      <div>Skills / MCP</div>
                       <div>运行状态</div>
-                      <div>任务 Session</div>
                       <div>评级 / 租期</div>
                       <div className="text-right">操作</div>
                     </div>
@@ -1978,7 +1955,6 @@ export function MyTeamView({
                     <div className="divide-y divide-slate-200/75">
                       {displayedAgents.map((agent, rowIndex) => {
                         const status = getAgentWorkStatus(agent);
-                        const isWorkingInCurrent = status.isWorkingInCurrent;
                         const isPrivate = agent.ownership === 'private';
                         const activeLease = agentLeases[agent.id];
                         const pricing = getAgentLeasePricing({
@@ -1990,9 +1966,6 @@ export function MyTeamView({
                           monthlyLeaseUsd: agent.monthlyLeaseUsd,
                         });
                         const tierRating = pricing.rating;
-                        const agentTasks = tasks.filter((t) => t.assigneeId === agent.id);
-                        const agentProjectCount = new Set(agentTasks.map((t) => t.sessionId)).size;
-                        const projectNames = status.projectNames;
                         const listedZoneNames = agent.listedZoneIds
                           .map((zid) => getZoneName(zid))
                           .filter((v): v is string => Boolean(v));
@@ -2001,12 +1974,37 @@ export function MyTeamView({
                         const openUpwards =
                           displayedAgents.length >= 3 && rowIndex >= displayedAgents.length - 2;
 
+                        const mountedIds = agent.installedSkillIds || [];
+                        const mountedSkills = mountedIds
+                          .map((sid) => skillMap.get(sid))
+                          .filter((s): s is MarketSkill => Boolean(s));
+                        const isPickerOpen = isPrivate && skillPickerAgentId === agent.id;
+                        const sortedAvailableSkills = isPickerOpen
+                          ? [...ownedSpaceSkills].sort((a, b) => {
+                              const matchA = a.category === agent.category ? 1 : 0;
+                              const matchB = b.category === agent.category ? 1 : 0;
+                              if (matchB !== matchA) return matchB - matchA;
+                              const loadedA = mountedIds.includes(a.id) ? 1 : 0;
+                              const loadedB = mountedIds.includes(b.id) ? 1 : 0;
+                              return loadedB - loadedA;
+                            })
+                          : [];
+
+                        const fw: AgentSliceFirewallPolicy =
+                          agentLeases[agent.id]?.firewallPolicy || {
+                            workspaceScopedOnly: true,
+                            networkPolicy: 'allowlist',
+                            requireApprovalForWrite: true,
+                            slicePaused: false,
+                          };
+                        const isFwOpen = !isPrivate && firewallPanelAgentId === agent.id;
+
                         return (
                           <div
                             key={agent.id}
-                            className="px-2 py-4 hover:bg-slate-50/60 transition-colors flex flex-col gap-3.5 @[860px]:grid @[860px]:grid-cols-[minmax(0,1fr)_140px_112px_164px_140px] @[860px]:items-center @[860px]:gap-4"
+                            className="px-2 py-4 hover:bg-slate-50/60 transition-colors flex flex-col gap-3.5 @[860px]:grid @[860px]:grid-cols-[minmax(0,1.05fr)_minmax(220px,0.9fr)_104px_148px_136px] @[860px]:items-center @[860px]:gap-4"
                           >
-                            {/* Col 1: Agent Identity & Capabilities */}
+                            {/* Col 1: Agent Identity, Host Node & Governance */}
                             <div className="flex items-start gap-3.5 min-w-0">
                               <EntityAvatar
                                 kind="agent"
@@ -2048,15 +2046,15 @@ export function MyTeamView({
                                   {agent.title}
                                 </p>
 
-                                <div className="mt-1.5 space-y-1.5 text-[11px] text-slate-500">
-                                  <div className="truncate" title={agent.skills.join(' · ')}>
-                                    {agent.ownerHumanName && !isPrivate && (
-                                      <span className="text-slate-700 font-medium mr-1.5">
-                                        所属主理：{agent.ownerHumanName} ·
+                                <div className="mt-1.5 space-y-1 text-[11px] text-slate-500">
+                                  {agent.ownerHumanName && !isPrivate && (
+                                    <div className="truncate text-slate-600">
+                                      <span className="text-slate-400">所属主理：</span>
+                                      <span className="font-medium text-slate-700">
+                                        {agent.ownerHumanName}
                                       </span>
-                                    )}
-                                    {agent.skills.join(' · ')}
-                                  </div>
+                                    </div>
+                                  )}
 
                                   {isPrivate && (() => {
                                     const boundNode = agent.hostNodeId
@@ -2120,308 +2118,150 @@ export function MyTeamView({
                                     );
                                   })()}
 
-                                  {/* Inline Skills / MCP Load & Unload Bar for Self-Built Agents */}
-                                  {isPrivate && (() => {
-                                    const mountedIds = agent.installedSkillIds || [];
-                                    const mountedSkills = mountedIds
-                                      .map((sid) => skillMap.get(sid))
-                                      .filter((s): s is MarketSkill => Boolean(s));
-                                    const isPickerOpen = skillPickerAgentId === agent.id;
-                                    const sortedAvailableSkills = [...ownedSpaceSkills].sort((a, b) => {
-                                      const matchA = a.category === agent.category ? 1 : 0;
-                                      const matchB = b.category === agent.category ? 1 : 0;
-                                      if (matchB !== matchA) return matchB - matchA;
-                                      const loadedA = mountedIds.includes(a.id) ? 1 : 0;
-                                      const loadedB = mountedIds.includes(b.id) ? 1 : 0;
-                                      return loadedB - loadedA;
-                                    });
-
-                                    return (
-                                      <div className="pt-1 space-y-1.5">
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="inline-flex items-center gap-1 text-slate-500 font-medium shrink-0">
-                                            <Blocks className="w-3 h-3 text-blue-600 shrink-0" />
-                                            <span>Skills / MCP：</span>
-                                          </span>
-
-                                          {mountedSkills.length > 0 ? (
-                                            mountedSkills.map((sk) => (
-                                              <span
-                                                key={sk.id}
-                                                className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md border border-blue-200 bg-blue-50/60 text-blue-800 text-[11px] font-medium max-w-[200px]"
-                                              >
-                                                <span className="truncate">{sk.name}</span>
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
-                                                    onToggleAgentSkillBinding(agent.id, sk.id)
-                                                  }
-                                                  title={`卸载 ${sk.name}`}
-                                                  aria-label={`卸载 ${sk.name}`}
-                                                  className="p-0.5 rounded hover:bg-blue-200/70 text-blue-700 cursor-pointer shrink-0"
-                                                >
-                                                  <X className="w-2.5 h-2.5" />
-                                                </button>
-                                              </span>
-                                            ))
-                                          ) : (
-                                            <span className="text-slate-400">未加载</span>
-                                          )}
-
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setSkillPickerAgentId((cur) =>
-                                                cur === agent.id ? null : agent.id,
-                                              )
-                                            }
-                                            className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-                                              isPickerOpen
-                                                ? 'bg-slate-900 text-white border-slate-900'
-                                                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:text-blue-700'
-                                            }`}
-                                          >
-                                            <Plus className="w-2.5 h-2.5" />
-                                            <span>{isPickerOpen ? '完成配置' : '加载 / 卸载'}</span>
-                                          </button>
-                                        </div>
-
-                                        {isPickerOpen && (
-                                          <div className="mt-1.5 pt-2 border-t border-slate-200/80 space-y-2">
-                                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                                              <span className="font-semibold text-slate-700">
-                                                点击从空间资源库加载或卸载（优先推荐「
-                                                {AGENT_CATEGORY_LABELS[agent.category]}」）：
-                                              </span>
-                                              <button
-                                                type="button"
-                                                onClick={() => setTeamSection('skills_purchase')}
-                                                className="font-semibold text-blue-700 hover:text-blue-900 cursor-pointer whitespace-nowrap"
-                                              >
-                                                采购更多官方 Skills →
-                                              </button>
-                                            </div>
-                                            {sortedAvailableSkills.length === 0 ? (
-                                              <div className="text-[11px] text-slate-400">
-                                                空间资源库暂无可用 Skills / MCP，请先自建或采购入库。
-                                              </div>
-                                            ) : (
-                                              <div className="flex flex-wrap gap-1.5">
-                                                {sortedAvailableSkills.map((sk) => {
-                                                  const loaded = mountedIds.includes(sk.id);
-                                                  const isMatch = sk.category === agent.category;
-                                                  return (
-                                                    <button
-                                                      key={sk.id}
-                                                      type="button"
-                                                      onClick={() =>
-                                                        onToggleAgentSkillBinding(agent.id, sk.id)
-                                                      }
-                                                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
-                                                        loaded
-                                                          ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
-                                                          : isMatch
-                                                            ? 'bg-white text-slate-800 border-blue-200 hover:border-blue-400'
-                                                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                                                      }`}
-                                                    >
-                                                      <span className="font-mono text-[10px] opacity-80">
-                                                        {sk.kind === 'mcp' ? 'MCP' : 'SKILL'}
-                                                      </span>
-                                                      <span className="max-w-[160px] truncate">
-                                                        {sk.name}
-                                                      </span>
-                                                      {loaded ? (
-                                                        <Check className="w-3 h-3 shrink-0" />
-                                                      ) : isMatch ? (
-                                                        <span className="text-[10px] text-blue-600 font-semibold">
-                                                          推荐
-                                                        </span>
-                                                      ) : (
-                                                        <Plus className="w-3 h-3 shrink-0 opacity-60" />
-                                                      )}
-                                                    </button>
-                                                  );
-                                                })}
-                                              </div>
-                                            )}
-                                          </div>
+                                  {!isPrivate && (
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                      <span
+                                        className={`inline-flex items-center gap-1 font-medium ${
+                                          fw.slicePaused ? 'text-amber-700' : 'text-emerald-700'
+                                        }`}
+                                      >
+                                        {fw.slicePaused ? (
+                                          <ShieldAlert className="w-3 h-3 shrink-0" />
+                                        ) : (
+                                          <ShieldCheck className="w-3 h-3 shrink-0" />
                                         )}
-                                      </div>
-                                    );
-                                  })()}
-
-                                  {/* Inline Isolation Firewall & Governance Bar for Leased External Expert Agent Slices */}
-                                  {!isPrivate && (() => {
-                                    const fw: AgentSliceFirewallPolicy =
-                                      agentLeases[agent.id]?.firewallPolicy || {
-                                        workspaceScopedOnly: true,
-                                        networkPolicy: 'allowlist',
-                                        requireApprovalForWrite: true,
-                                        slicePaused: false,
-                                      };
-                                    const isFwOpen = firewallPanelAgentId === agent.id;
-                                    return (
-                                      <div className="pt-1 space-y-1.5">
-                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                          <span
-                                            className={`inline-flex items-center gap-1 font-medium ${
-                                              fw.slicePaused ? 'text-amber-700' : 'text-emerald-700'
-                                            }`}
-                                          >
-                                            {fw.slicePaused ? (
-                                              <ShieldAlert className="w-3 h-3 shrink-0" />
-                                            ) : (
-                                              <ShieldCheck className="w-3 h-3 shrink-0" />
-                                            )}
-                                            <span>
-                                              {fw.slicePaused
-                                                ? '隔离切片已熔断暂停'
-                                                : '隔离切片防火墙生效'}
-                                            </span>
-                                          </span>
-                                          <span className="text-slate-300" aria-hidden="true">·</span>
-                                          <span className="text-slate-500">
-                                            {fw.workspaceScopedOnly ? '工作区隔离' : '跨项目读取'}
-                                            {' · '}
-                                            {fw.networkPolicy === 'blocked' ? '断网沙箱' : '白名单出口'}
-                                            {fw.requireApprovalForWrite ? ' · 高危审批' : ''}
-                                          </span>
-                                          {onUpdateAgentSliceFirewall && (
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                setFirewallPanelAgentId((cur) =>
-                                                  cur === agent.id ? null : agent.id,
-                                                )
-                                              }
-                                              className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-                                                isFwOpen
-                                                  ? 'bg-slate-900 text-white border-slate-900'
-                                                  : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:text-blue-700'
-                                              }`}
-                                            >
-                                              <Settings2 className="w-2.5 h-2.5" />
-                                              <span>{isFwOpen ? '收起治理' : '管理防火墙'}</span>
-                                            </button>
-                                          )}
-                                        </div>
-
-                                        {isFwOpen && onUpdateAgentSliceFirewall && (
-                                          <div className="mt-1.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-2 text-[11px]">
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                onUpdateAgentSliceFirewall(agent.id, {
-                                                  workspaceScopedOnly: !fw.workspaceScopedOnly,
-                                                })
-                                              }
-                                              className={`px-2 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
-                                                fw.workspaceScopedOnly
-                                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                                                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                                              }`}
-                                            >
-                                              工作区边界隔离：{fw.workspaceScopedOnly ? '已开启' : '未开启'}
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                onUpdateAgentSliceFirewall(agent.id, {
-                                                  networkPolicy:
-                                                    fw.networkPolicy === 'allowlist'
-                                                      ? 'blocked'
-                                                      : 'allowlist',
-                                                })
-                                              }
-                                              className="px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium cursor-pointer transition-colors"
-                                            >
-                                              外网策略：{fw.networkPolicy === 'blocked' ? '断网沙箱' : '白名单 API'}
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                onUpdateAgentSliceFirewall(agent.id, {
-                                                  requireApprovalForWrite: !fw.requireApprovalForWrite,
-                                                })
-                                              }
-                                              className={`px-2 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
-                                                fw.requireApprovalForWrite
-                                                  ? 'bg-blue-50 border-blue-200 text-blue-800'
-                                                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                                              }`}
-                                            >
-                                              高危操作审批：{fw.requireApprovalForWrite ? '强制确认' : '自动放行'}
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                onUpdateAgentSliceFirewall(agent.id, {
-                                                  slicePaused: !fw.slicePaused,
-                                                })
-                                              }
-                                              className={`px-2 py-1 rounded-md border font-semibold cursor-pointer transition-colors ${
-                                                fw.slicePaused
-                                                  ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
-                                                  : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'
-                                              }`}
-                                            >
-                                              {fw.slicePaused ? '恢复切片运行' : '熔断暂停切片'}
-                                            </button>
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })()}
-
-                                  {(projectNames.length > 0 || (isPrivate && listedZoneNames.length > 0)) && (
-                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                      {isPrivate && listedZoneNames.length > 0 && (
-                                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                                          <Globe className="w-3 h-3 shrink-0" />
-                                          <span>已上架：{listedZoneNames.join(' / ')}</span>
+                                        <span>
+                                          {fw.slicePaused
+                                            ? '切片已暂停'
+                                            : '防火墙生效'}
                                         </span>
-                                      )}
-                                      {projectNames.length > 0 && (
-                                        <span className="truncate text-slate-500">
-                                          参与项目：{projectNames.join('、')}
-                                        </span>
+                                      </span>
+                                      <span className="text-slate-300" aria-hidden="true">·</span>
+                                      <span className="text-slate-500">
+                                        {fw.workspaceScopedOnly ? '工作区隔离' : '跨项目读取'}
+                                        {' · '}
+                                        {fw.networkPolicy === 'blocked' ? '断网沙箱' : '白名单出口'}
+                                      </span>
+                                      {onUpdateAgentSliceFirewall && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setFirewallPanelAgentId((cur) =>
+                                              cur === agent.id ? null : agent.id,
+                                            )
+                                          }
+                                          className="text-blue-700 hover:text-blue-900 hover:underline font-medium cursor-pointer whitespace-nowrap"
+                                        >
+                                          {isFwOpen ? '收起治理' : '管理防火墙'}
+                                        </button>
                                       )}
                                     </div>
                                   )}
 
-                                  {agentTasks.length > 0 && onOpenTaskSession && (
-                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5">
-                                      <span className="text-slate-400">跨项目任务：</span>
-                                      {agentTasks.slice(0, 2).map((t) => {
-                                        const tProj = workspaces.find((w) => w.id === t.sessionId);
-                                        return (
-                                          <button
-                                            key={t.id}
-                                            type="button"
-                                            onClick={() => onOpenTaskSession(t.id)}
-                                            className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-900 hover:underline underline-offset-2 font-medium cursor-pointer max-w-[240px] truncate"
-                                            title={`进入 ${tProj?.name || '项目'} · ${t.title}`}
-                                          >
-                                            <MessageSquareCode className="w-3 h-3 shrink-0" />
-                                            <span className="truncate">
-                                              {tProj ? `${tProj.name} · ` : ''}#{t.id}
-                                            </span>
-                                          </button>
-                                        );
-                                      })}
-                                      {agentTasks.length > 2 && (
-                                        <span className="text-slate-400 font-mono tabular-nums">
-                                          +{agentTasks.length - 2}
-                                        </span>
-                                      )}
+                                  {isPrivate && listedZoneNames.length > 0 && (
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                      <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                                        <Globe className="w-3 h-3 shrink-0" />
+                                        <span>已上架：{listedZoneNames.join(' / ')}</span>
+                                      </span>
                                     </div>
                                   )}
                                 </div>
                               </div>
                             </div>
 
-                            {/* Col 2: Runtime Status */}
+                            {/* Col 2: Dedicated Skills / MCP Column */}
+                            <div className="flex flex-col gap-1.5 min-w-0 text-xs">
+                              <span className="text-[11px] font-semibold text-slate-400 @[860px]:hidden">
+                                Skills / MCP
+                              </span>
+
+                              {isPrivate ? (
+                                <>
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    {mountedSkills.length > 0 ? (
+                                      mountedSkills.map((sk) => (
+                                        <span
+                                          key={sk.id}
+                                          className="inline-flex items-center gap-1 pl-1.5 pr-1 py-0.5 rounded border border-blue-200/80 bg-blue-50/60 text-blue-800 text-[11px] font-medium max-w-[180px]"
+                                          title={`${sk.kind === 'mcp' ? 'MCP' : 'SKILL'} · ${sk.name}`}
+                                        >
+                                          <span className="font-mono text-[9.5px] text-blue-600/80 shrink-0">
+                                            {sk.kind === 'mcp' ? 'MCP' : 'SK'}
+                                          </span>
+                                          <span className="truncate">{sk.name}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onToggleAgentSkillBinding(agent.id, sk.id)
+                                            }
+                                            title={`卸载 ${sk.name}`}
+                                            aria-label={`卸载 ${sk.name}`}
+                                            className="p-0.5 rounded hover:bg-blue-200/70 text-blue-700 cursor-pointer shrink-0"
+                                          >
+                                            <X className="w-2.5 h-2.5" />
+                                          </button>
+                                        </span>
+                                      ))
+                                    ) : (
+                                      <span className="text-[11px] text-slate-400">暂未挂载</span>
+                                    )}
+                                  </div>
+
+                                  {agent.mcpTools.length > 0 && (
+                                    <div
+                                      className="text-[10.5px] font-mono text-slate-500 truncate"
+                                      title={`内置 MCP：${agent.mcpTools.join(' · ')}`}
+                                    >
+                                      MCP: {agent.mcpTools.slice(0, 3).join(' · ')}
+                                      {agent.mcpTools.length > 3
+                                        ? ` +${agent.mcpTools.length - 3}`
+                                        : ''}
+                                    </div>
+                                  )}
+
+                                  <div>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setSkillPickerAgentId((cur) =>
+                                          cur === agent.id ? null : agent.id,
+                                        )
+                                      }
+                                      className={`inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                                        isPickerOpen
+                                          ? 'text-slate-900 underline underline-offset-2'
+                                          : 'text-blue-700 hover:text-blue-900'
+                                      }`}
+                                    >
+                                      <Blocks className="w-3 h-3 shrink-0" />
+                                      <span>{isPickerOpen ? '收起配置' : '加载 / 卸载'}</span>
+                                    </button>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div
+                                    className="text-[11.5px] text-slate-700 leading-snug line-clamp-2"
+                                    title={agent.skills.join(' · ')}
+                                  >
+                                    {agent.skills.length > 0
+                                      ? agent.skills.join(' · ')
+                                      : '通用能力'}
+                                  </div>
+                                  {agent.mcpTools.length > 0 && (
+                                    <div
+                                      className="text-[10.5px] font-mono text-slate-500 truncate"
+                                      title={`MCP：${agent.mcpTools.join(' · ')}`}
+                                    >
+                                      MCP: {agent.mcpTools.join(' · ')}
+                                    </div>
+                                  )}
+                                </>
+                              )}
+                            </div>
+
+                            {/* Col 3: Runtime Status */}
                             <div className="flex items-center justify-between @[860px]:block text-xs">
                               <span className="text-[11px] text-slate-400 @[860px]:hidden">运行状态</span>
                               <div>
@@ -2429,9 +2269,7 @@ export function MyTeamView({
                                   <span
                                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                       status.code === 'working'
-                                        ? isWorkingInCurrent
-                                          ? 'bg-emerald-500'
-                                          : 'bg-sky-500'
+                                        ? 'bg-emerald-500'
                                         : status.code === 'idle'
                                           ? 'bg-slate-400'
                                           : 'bg-slate-300'
@@ -2440,9 +2278,7 @@ export function MyTeamView({
                                   <span
                                     className={`font-semibold whitespace-nowrap ${
                                       status.code === 'working'
-                                        ? isWorkingInCurrent
-                                          ? 'text-emerald-700'
-                                          : 'text-sky-700'
+                                        ? 'text-emerald-700'
                                         : 'text-slate-600'
                                     }`}
                                   >
@@ -2453,43 +2289,6 @@ export function MyTeamView({
                                   {status.subLabel}
                                 </div>
                               </div>
-                            </div>
-
-                            {/* Col 3: Aggregated Cross-Project Task Sessions */}
-                            <div className="flex items-center justify-between @[860px]:block text-xs">
-                              <span className="text-[11px] font-sans text-slate-400 @[860px]:hidden">
-                                任务 Session
-                              </span>
-                              {agentTasks.length > 0 ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenAgentTaskSession?.(agent.id)}
-                                  className="text-left group cursor-pointer"
-                                  title={`查看并进入 ${agent.handle} 跨项目汇聚的任务对话`}
-                                >
-                                  <div className="font-mono tabular-nums font-semibold text-blue-700 group-hover:underline underline-offset-2 inline-flex items-center gap-1">
-                                    <MessageSquareCode className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{agentTasks.length} 个任务</span>
-                                  </div>
-                                  <div className="text-[11px] font-sans text-slate-400 mt-0.5">
-                                    汇聚 {agentProjectCount} 个项目
-                                  </div>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenAgentTaskSession?.(agent.id)}
-                                  className="text-left group cursor-pointer"
-                                  title={`为 ${agent.handle} 新建任务 Session`}
-                                >
-                                  <div className="font-medium text-slate-500 group-hover:text-slate-900">
-                                    开启任务
-                                  </div>
-                                  <div className="text-[11px] font-sans text-slate-400 mt-0.5">
-                                    暂无活跃 Session
-                                  </div>
-                                </button>
-                              )}
                             </div>
 
                             {/* Col 4: Rating & Active Lease Period */}
@@ -2526,29 +2325,28 @@ export function MyTeamView({
                               </div>
                             </div>
 
-                            {/* Col 5: Actions + Dropdown (with Lease Renewal) */}
+                            {/* Col 5: Agent Management Actions */}
                             <div
                               ref={isMenuOpen ? actionMenuContainerRef : undefined}
                               className="relative flex items-center justify-end gap-1.5 shrink-0"
                             >
-                              {isWorkingInCurrent ? (
+                              {isPrivate ? (
                                 <button
                                   type="button"
-                                  onClick={() => onReleaseAgent(agent.id)}
-                                  title={`移出「${workspace.name}」工作区`}
-                                  className="w-[96px] inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap"
+                                  onClick={() => openEditDrawer(agent)}
+                                  className="w-[92px] inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
                                 >
-                                  <UserMinus className="w-3.5 h-3.5 shrink-0" />
-                                  <span>移出项目</span>
+                                  <Settings2 className="w-3.5 h-3.5 shrink-0" />
+                                  <span>配置管理</span>
                                 </button>
                               ) : (
                                 <button
                                   type="button"
-                                  onClick={() => onHireAgent(agent.id)}
-                                  className="w-[96px] inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                                  onClick={() => onStartNegotiation(agent.id)}
+                                  className="w-[92px] inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
                                 >
-                                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                                  <span>加入工作区</span>
+                                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                                  <span>发起聊天</span>
                                 </button>
                               )}
 
@@ -2672,6 +2470,130 @@ export function MyTeamView({
                                 </div>
                               )}
                             </div>
+
+                            {/* Full-Width Expandable Skills / MCP Picker for Self-Built Agents */}
+                            {isPickerOpen && (
+                              <div className="@[860px]:col-span-5 pt-3 mt-1 border-t border-slate-200/80 space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                  <span className="font-semibold text-slate-700">
+                                    从 AGN空间资源库加载或卸载 Skills / MCP（优先推荐「
+                                    {AGENT_CATEGORY_LABELS[agent.category]}」）：
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setTeamSection('skills_purchase')}
+                                    className="font-semibold text-blue-700 hover:text-blue-900 cursor-pointer whitespace-nowrap"
+                                  >
+                                    采购更多官方 Skills →
+                                  </button>
+                                </div>
+                                {sortedAvailableSkills.length === 0 ? (
+                                  <div className="text-[11px] text-slate-400">
+                                    空间资源库暂无可用 Skills / MCP，请先自建或采购入库。
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {sortedAvailableSkills.map((sk) => {
+                                      const loaded = mountedIds.includes(sk.id);
+                                      const isMatch = sk.category === agent.category;
+                                      return (
+                                        <button
+                                          key={sk.id}
+                                          type="button"
+                                          onClick={() =>
+                                            onToggleAgentSkillBinding(agent.id, sk.id)
+                                          }
+                                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                                            loaded
+                                              ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
+                                              : isMatch
+                                                ? 'bg-white text-slate-800 border-blue-200 hover:border-blue-400'
+                                                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                                          }`}
+                                        >
+                                          <span className="font-mono text-[10px] opacity-80">
+                                            {sk.kind === 'mcp' ? 'MCP' : 'SKILL'}
+                                          </span>
+                                          <span className="max-w-[180px] truncate">{sk.name}</span>
+                                          {loaded ? (
+                                            <Check className="w-3 h-3 shrink-0" />
+                                          ) : isMatch ? (
+                                            <span className="text-[10px] text-blue-600 font-semibold">
+                                              推荐
+                                            </span>
+                                          ) : (
+                                            <Plus className="w-3 h-3 shrink-0 opacity-60" />
+                                          )}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Full-Width Expandable Firewall Governance Panel for External Agents */}
+                            {isFwOpen && onUpdateAgentSliceFirewall && (
+                              <div className="@[860px]:col-span-5 pt-3 mt-1 border-t border-slate-200/80 flex flex-wrap items-center gap-2 text-[11px]">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateAgentSliceFirewall(agent.id, {
+                                      workspaceScopedOnly: !fw.workspaceScopedOnly,
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
+                                    fw.workspaceScopedOnly
+                                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  工作区边界隔离：{fw.workspaceScopedOnly ? '已开启' : '未开启'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateAgentSliceFirewall(agent.id, {
+                                      networkPolicy:
+                                        fw.networkPolicy === 'allowlist' ? 'blocked' : 'allowlist',
+                                    })
+                                  }
+                                  className="px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium cursor-pointer transition-colors"
+                                >
+                                  外网策略：{fw.networkPolicy === 'blocked' ? '断网沙箱' : '白名单 API'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateAgentSliceFirewall(agent.id, {
+                                      requireApprovalForWrite: !fw.requireApprovalForWrite,
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
+                                    fw.requireApprovalForWrite
+                                      ? 'bg-blue-50 border-blue-200 text-blue-800'
+                                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  高危操作审批：{fw.requireApprovalForWrite ? '强制确认' : '自动放行'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateAgentSliceFirewall(agent.id, {
+                                      slicePaused: !fw.slicePaused,
+                                    })
+                                  }
+                                  className={`px-2 py-1 rounded-md border font-semibold cursor-pointer transition-colors ${
+                                    fw.slicePaused
+                                      ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
+                                      : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'
+                                  }`}
+                                >
+                                  {fw.slicePaused ? '恢复切片运行' : '熔断暂停切片'}
+                                </button>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -2685,8 +2607,7 @@ export function MyTeamView({
                 <div className="flex items-center justify-between gap-3">
                   <div className="text-xs text-slate-500">
                     <span>
-                      Agent 主理通讯录 · 按 <strong className="text-indigo-700">FDE</strong> / <strong className="text-emerald-700">OPC</strong> / <strong className="text-sky-700">AI Builder</strong> 类型与专业方向管理合作主理，可按需邀请进入「
-                      <strong className="text-slate-800">{workspace.name}</strong>」协同推进项目
+                      Agent 主理通讯录 · 按 <strong className="text-indigo-700">FDE</strong> / <strong className="text-emerald-700">OPC</strong> / <strong className="text-sky-700">AI Builder</strong> 类型与专业方向管理联系人，支持发起聊天与维护合作关系
                     </span>
                   </div>
                   <div className="text-xs font-mono tabular-nums text-slate-400 shrink-0">
@@ -2732,22 +2653,15 @@ export function MyTeamView({
                 ) : (
                   <div className="border-t border-b border-slate-200/80 bg-white mb-16">
                     {/* Desktop Column Header */}
-                    <div className="hidden @[860px]:grid @[860px]:grid-cols-[minmax(0,1fr)_156px_168px_108px_144px] @[860px]:items-center @[860px]:gap-4 px-2 py-2.5 bg-[#FAFAFA] border-b border-slate-200/80 text-[11px] font-semibold text-slate-500">
+                    <div className="hidden @[860px]:grid @[860px]:grid-cols-[minmax(0,1fr)_180px_124px_144px] @[860px]:items-center @[860px]:gap-4 px-2 py-2.5 bg-[#FAFAFA] border-b border-slate-200/80 text-[11px] font-semibold text-slate-500">
                       <div>Agent 主理（类型 · 专业方向）</div>
                       <div>关系 / 来源社区</div>
-                      <div>合作项目</div>
                       <div>评级 / 履约</div>
                       <div className="text-right">操作</div>
                     </div>
 
                     <div className="divide-y divide-slate-200/75">
                       {displayedTeamExperts.map(({ membership, expert, ownedAgents }, rowIndex) => {
-                        const isAssignedToCurrent = (workspace.hiredExpertIds || []).includes(
-                          expert.id,
-                        );
-                        const assignedProjects = workspaces.filter((w) =>
-                          (w.hiredExpertIds || []).includes(expert.id),
-                        );
                         const sourceZoneName = getZoneName(membership.sourceZoneId) || '中文 AI 社区';
                         const isMenuOpen = openActionMenuId === `exp_${expert.id}`;
                         const openUpwards =
@@ -2759,7 +2673,7 @@ export function MyTeamView({
                         return (
                           <div
                             key={expert.id}
-                            className="px-2 py-4 hover:bg-slate-50/60 transition-colors flex flex-col gap-3.5 @[860px]:grid @[860px]:grid-cols-[minmax(0,1fr)_156px_168px_108px_144px] @[860px]:items-center @[860px]:gap-4"
+                            className="px-2 py-4 hover:bg-slate-50/60 transition-colors flex flex-col gap-3.5 @[860px]:grid @[860px]:grid-cols-[minmax(0,1fr)_180px_124px_144px] @[860px]:items-center @[860px]:gap-4"
                           >
                             {/* Col 1: Principal Identity, Role Type, Domain Direction & Built-in Agents */}
                             <div className="flex items-start gap-3.5 min-w-0">
@@ -2822,30 +2736,7 @@ export function MyTeamView({
                               </div>
                             </div>
 
-                            {/* Col 3: Collaborating Projects */}
-                            <div className="flex items-center justify-between @[860px]:block text-xs">
-                              <span className="text-[11px] text-slate-400 @[860px]:hidden">合作项目</span>
-                              <div className="min-w-0">
-                                {assignedProjects.length > 0 ? (
-                                  <>
-                                    <div className="font-medium text-slate-800 truncate">
-                                      {assignedProjects.map((p) => p.name).join('、')}
-                                    </div>
-                                    <div className="text-[11px] text-slate-400 mt-0.5 font-mono tabular-nums">
-                                      参与 {assignedProjects.length} 个项目
-                                    </div>
-                                  </>
-                                ) : (
-                                  <div className="text-slate-400">
-                                    {membership.relation === 'mutual_friend'
-                                      ? '互关好友 · 暂未入项'
-                                      : '暂未派驻项目'}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Col 4: Rating & Track Record */}
+                            {/* Col 3: Rating & Track Record */}
                             <div className="flex items-center justify-between @[860px]:block text-xs font-mono tabular-nums">
                               <span className="text-[11px] font-sans text-slate-400 @[860px]:hidden">评级 / 履约</span>
                               <div>
@@ -2858,30 +2749,25 @@ export function MyTeamView({
                               </div>
                             </div>
 
-                            {/* Col 5: Actions */}
+                            {/* Col 4: Contact Actions */}
                             <div
                               ref={isMenuOpen ? actionMenuContainerRef : undefined}
                               className="relative flex items-center justify-end gap-1.5 shrink-0"
                             >
-                              {isAssignedToCurrent ? (
-                                <button
-                                  type="button"
-                                  onClick={() => onRemoveExpertFromWorkspace(expert.id, workspace.id)}
-                                  className="w-[96px] inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap"
-                                >
-                                  <UserMinus className="w-3.5 h-3.5 shrink-0" />
-                                  <span>移出项目</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => onAssignExpertToWorkspace(expert.id, workspace.id)}
-                                  className="w-[96px] inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
-                                >
-                                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                                  <span>派驻项目</span>
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (onOpenHumanDm) {
+                                    onOpenHumanDm(expert.id);
+                                  } else if (primaryAgent) {
+                                    onStartNegotiation(primaryAgent.id);
+                                  }
+                                }}
+                                className="w-[96px] inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>发起聊天</span>
+                              </button>
 
                               <button
                                 type="button"
@@ -2942,7 +2828,7 @@ export function MyTeamView({
                                       className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-slate-700"
                                     >
                                       <MessageCircle className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                                      <span>咨询</span>
+                                      <span>联系旗下 Agent</span>
                                     </button>
                                   )}
 
@@ -2956,7 +2842,7 @@ export function MyTeamView({
                                     className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-red-50 transition-colors cursor-pointer text-red-600"
                                   >
                                     <UserMinus className="w-3.5 h-3.5 shrink-0" />
-                                    <span>移出主理通讯录</span>
+                                    <span>解除关系</span>
                                   </button>
                                 </div>
                               )}
@@ -3711,7 +3597,7 @@ export function MyTeamView({
         onClose={() => setInviteDrawerOpen(false)}
         icon={<UserPlus className="w-4 h-4 text-blue-600" />}
         title="添加 Agent 主理"
-        subtitle="按主理类型（FDE / OPC / AI Builder）与来源社区筛选收录，支持同步邀请进入甲方项目群。"
+        subtitle="按主理类型（FDE / OPC / AI Builder）与来源社区筛选并收录至通讯录。"
         maxWidthClass="max-w-lg"
       >
         <div className="space-y-3.5">
@@ -3755,20 +3641,6 @@ export function MyTeamView({
               <option value="mutual_friend">关系：互关好友</option>
             </select>
           </div>
-
-          <select
-            value={inviteWorkspaceId}
-            onChange={(e) => setInviteWorkspaceId(e.target.value)}
-            aria-label="可选同步派驻项目"
-            className="w-full h-9 bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-xs text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-          >
-            <option value="">暂不派驻项目</option>
-            {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
-                同步派驻项目：{ws.name}
-              </option>
-            ))}
-          </select>
 
           <div className="divide-y divide-slate-200/75 border-t border-slate-200/75">
             {inviteCandidates.map(({ expert, ownedAgents, membership }) => {
@@ -3824,7 +3696,6 @@ export function MyTeamView({
                           onInviteTeamExpert({
                             expertId: expert.id,
                             relation: inviteRelation,
-                            targetWorkspaceId: inviteWorkspaceId || undefined,
                             sourceZoneId:
                               inviteZoneFilter !== 'all' ? inviteZoneFilter : expert.zoneIds[0],
                             outsourcingScope: expert.outsourcingDomain || expert.specialties[0] || '',
