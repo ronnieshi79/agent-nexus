@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Blocks,
   Briefcase,
@@ -146,6 +146,9 @@ interface AgentMarketViewProps {
   embeddedMode?: boolean;
   controlledEntityTab?: MarketEntityTab;
   onChangeEntityTab?: (tab: MarketEntityTab) => void;
+  rightRail?: ReactNode;
+  focusTarget?: { type: 'agent' | 'human' | 'skill'; id: string } | null;
+  onClearFocusTarget?: () => void;
 }
 
 export type MarketEntityTab = 'agents' | 'humans' | 'skills';
@@ -201,6 +204,9 @@ export function AgentMarketView({
   embeddedMode = false,
   controlledEntityTab,
   onChangeEntityTab,
+  rightRail,
+  focusTarget,
+  onClearFocusTarget,
 }: AgentMarketViewProps) {
   const [internalEntityTab, setInternalEntityTab] = useState<MarketEntityTab>(
     controlledEntityTab || 'agents',
@@ -228,6 +234,18 @@ export function AgentMarketView({
 
   // Unified Slide-in Drawer (Agent Lease / Consultation / Human Outsourcing / Skill Detail)
   const [activeDrawer, setActiveDrawer] = useState<ActiveDrawer>(null);
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    if (focusTarget.type === 'agent') {
+      setActiveDrawer({ type: 'agent', agentId: focusTarget.id, tab: 'lease' });
+    } else if (focusTarget.type === 'human') {
+      setActiveDrawer({ type: 'human', humanId: focusTarget.id });
+    } else if (focusTarget.type === 'skill') {
+      setActiveDrawer({ type: 'skill', skillId: focusTarget.id });
+    }
+    onClearFocusTarget?.();
+  }, [focusTarget, onClearFocusTarget]);
   const [selectedLeasePeriod, setSelectedLeasePeriod] = useState<LeasePeriod>('month');
   const [selectedLeaseWorkspaceId, setSelectedLeaseWorkspaceId] = useState<string>(workspace.id);
   const [leaseWorkspaceScopedOnly, setLeaseWorkspaceScopedOnly] = useState(true);
@@ -1633,21 +1651,20 @@ export function AgentMarketView({
             )}
                 </div>
 
-                {/* COLUMN 3 (RIGHT): Automatic Objective Leaderboard Rail */}
-                <MarketLeaderboardRail
-                  entityTab={entityTab}
-                  activeCategory={categoryFilter}
-                  activePrincipalType={principalTypeFilter}
-                  agents={agents}
-                  allAgents={allAgents}
-                  humanExperts={zoneHumansAll}
-                  skills={zoneSkillsAll}
-                  agentLeases={agentLeases}
-                  purchasedSkillIds={purchasedSkillIds}
-                  onSelectAgent={(agentId) => openAgentDrawer(agentId, 'lease')}
-                  onSelectHuman={(humanId) => openHumanDrawer(humanId)}
-                  onSelectSkill={(skillId) => openSkillDrawer(skillId)}
-                />
+                {/* COLUMN 3 (RIGHT): Unified Invariant Service Market Rail */}
+                {rightRail ?? (
+                  <MarketLeaderboardRail
+                    agents={agents}
+                    allAgents={allAgents}
+                    humanExperts={zoneHumansAll}
+                    skills={zoneSkillsAll}
+                    agentLeases={agentLeases}
+                    purchasedSkillIds={purchasedSkillIds}
+                    onSelectAgent={(agentId) => openAgentDrawer(agentId, 'lease')}
+                    onSelectHuman={(humanId) => openHumanDrawer(humanId)}
+                    onSelectSkill={(skillId) => openSkillDrawer(skillId)}
+                  />
+                )}
               </div>
             </div>
           </div>

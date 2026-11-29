@@ -1542,6 +1542,7 @@ export function useAgentNexusStore() {
         status: 'open',
         linkedWorkspaceId: newWorkspaceId,
         postedAt: '刚刚',
+        featuredInMarket: false,
       };
 
       setWorkspaces((prev) => [newWorkspace, ...prev]);
@@ -1857,6 +1858,7 @@ export function useAgentNexusStore() {
             : ['主题活动', formatLabel, priceCny <= 0 ? '免费活动' : '付费活动'],
         agenda: (input.agenda || []).map((s) => s.trim()).filter(Boolean),
         createdAt: '刚刚',
+        featuredInMarket: false,
       };
 
       setCommunityEvents((prev) => [newEvent, ...prev]);
@@ -2052,17 +2054,115 @@ export function useAgentNexusStore() {
     );
   }, []);
 
+  const toggleBookmarkPost = useCallback((postId: string) => {
+    setCommunityPosts((prev) =>
+      prev.map((p) => {
+        if (p.id !== postId) return p;
+        const nextBookmarked = !p.bookmarkedByMe;
+        const currentCount = p.bookmarks ?? 0;
+        return {
+          ...p,
+          bookmarkedByMe: nextBookmarked,
+          bookmarks: Math.max(0, currentCount + (nextBookmarked ? 1 : -1)),
+        };
+      }),
+    );
+  }, []);
+
+  const toggleFeatureProjectInMarket = useCallback(
+    (projectId: string) => {
+      const target = zoneProjects.find((p) => p.id === projectId);
+      if (!target) return;
+      const zone = zones.find((z) => z.id === target.zoneId);
+      if (!zone || zone.kind !== 'private' || !(zone.isCurrentUserPrincipal || zone.createdByMe)) {
+        return;
+      }
+      const nextFeatured = !target.featuredInMarket;
+      const principal = account ? account.name : zone.principalName || '林致远（我）';
+      setZoneProjects((prev) =>
+        prev.map((p) =>
+          p.id === projectId
+            ? {
+                ...p,
+                featuredInMarket: nextFeatured,
+                featuredBy: nextFeatured ? principal : undefined,
+              }
+            : p,
+        ),
+      );
+      setAuditLogs((prev) => [
+        {
+          id: `aud_proj_mkt_${Date.now()}`,
+          category: 'general',
+          title: nextFeatured
+            ? `已审核上架共创项目至服务市场：${target.title.slice(0, 24)}`
+            : `已从服务市场下架共创项目：${target.title.slice(0, 24)}`,
+          detail: `所属社区：${zone.name}（由社区主理 ${principal} 审核）`,
+          severity: 'info',
+          timestamp: nowTimeStr(),
+        },
+        ...prev,
+      ]);
+    },
+    [account, zoneProjects, zones],
+  );
+
+  const toggleFeatureEventInMarket = useCallback(
+    (eventId: string) => {
+      const target = communityEvents.find((ev) => ev.id === eventId);
+      if (!target) return;
+      const zone = zones.find((z) => z.id === target.zoneId);
+      if (!zone || zone.kind !== 'private' || !(zone.isCurrentUserPrincipal || zone.createdByMe)) {
+        return;
+      }
+      const nextFeatured = !target.featuredInMarket;
+      const principal = account ? account.name : zone.principalName || '林致远（我）';
+      setCommunityEvents((prev) =>
+        prev.map((ev) =>
+          ev.id === eventId
+            ? {
+                ...ev,
+                featuredInMarket: nextFeatured,
+                featuredBy: nextFeatured ? principal : undefined,
+              }
+            : ev,
+        ),
+      );
+      setAuditLogs((prev) => [
+        {
+          id: `aud_ev_mkt_${Date.now()}`,
+          category: 'general',
+          title: nextFeatured
+            ? `已审核上架主题活动至服务市场：${target.title.slice(0, 24)}`
+            : `已从服务市场下架主题活动：${target.title.slice(0, 24)}`,
+          detail: `所属社区：${zone.name}（由社区主理 ${principal} 审核）`,
+          severity: 'info',
+          timestamp: nowTimeStr(),
+        },
+        ...prev,
+      ]);
+    },
+    [account, communityEvents, zones],
+  );
+
   const addPostComment = useCallback(
-    (postId: string, content: string) => {
+    (
+      postId: string,
+      content: string,
+      replyTarget?: { commentId?: string; authorName?: string },
+    ) => {
       const cleaned = content.trim();
       if (!cleaned) return;
       const newComment = {
         id: `cmt_${Date.now().toString().slice(-6)}`,
-        authorName: account ? account.name : '我',
-        authorHandle: account ? `@${account.name}` : '@指挥官',
+        authorName: account ? account.name : '林致远（我）',
+        authorHandle: account ? `@${account.name}` : '@zhiyuan_opc',
         authorRole: '社区成员',
         content: cleaned,
         timestamp: '刚刚',
+        isCurrentUser: true,
+        replyToCommentId: replyTarget?.commentId,
+        replyToAuthorName: replyTarget?.authorName,
       };
       setCommunityPosts((prev) =>
         prev.map((p) =>
@@ -6433,6 +6533,9 @@ export function useAgentNexusStore() {
     togglePinPost,
     deleteCommunityPost,
     toggleLikePost,
+    toggleBookmarkPost,
+    toggleFeatureProjectInMarket,
+    toggleFeatureEventInMarket,
     addPostComment,
     followedEntityKeys,
     toggleFollowEntity,

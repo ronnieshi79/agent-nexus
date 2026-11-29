@@ -511,11 +511,14 @@ export default function App() {
               onPublishSkill={store.publishCommunitySkill}
               onTogglePinPost={store.togglePinPost}
               onToggleLikePost={store.toggleLikePost}
+              onToggleBookmarkPost={store.toggleBookmarkPost}
               onAddPostComment={store.addPostComment}
               onPublishZoneProject={store.publishZoneProject}
               onClaimZoneProject={store.claimZoneProject}
               onPublishEvent={store.publishCommunityEvent}
               onToggleRegisterEvent={store.toggleRegisterCommunityEvent}
+              onToggleFeatureProject={store.toggleFeatureProjectInMarket}
+              onToggleFeatureEvent={store.toggleFeatureEventInMarket}
               onJumpToKanban={store.openKanbanForProject}
             />
           )}

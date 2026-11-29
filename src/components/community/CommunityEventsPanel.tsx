@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
@@ -14,7 +14,12 @@ import {
 } from 'lucide-react';
 import { EntityAvatar } from '../shared/EntityIdentity';
 import { EmptyStateCard, ModalShell } from '../shared/UiPrimitives';
-import type { CommunityEvent, CommunityEventFormat } from '../../types/agentnexus';
+import { PostEngagementBar } from './PostEngagementBar';
+import type {
+  CommunityEvent,
+  CommunityEventFormat,
+  CommunityPost,
+} from '../../types/agentnexus';
 
 export const EVENT_FORMAT_META: Record<
   CommunityEventFormat,
@@ -48,19 +53,49 @@ export const EVENT_FORMAT_META: Record<
 interface CommunityEventsPanelProps {
   communityName: string;
   events: CommunityEvent[];
+  communityPosts?: CommunityPost[];
   onToggleRegisterEvent: (eventId: string, note?: string) => void;
-  onOpenPublishEvent: () => void;
+  onToggleLikePost?: (postId: string) => void;
+  onToggleBookmarkPost?: (postId: string) => void;
+  onAddPostComment?: (
+    postId: string,
+    content: string,
+    replyTarget?: { commentId?: string; authorName?: string },
+  ) => void;
+  onOpenPublishEvent?: () => void;
+  emptyDescription?: string;
+  emptyActionLabel?: string;
+  canCurateMarket?: boolean;
+  onRemoveFromMarket?: (eventId: string) => void;
 }
 
 export function CommunityEventsPanel({
   communityName,
   events,
+  communityPosts = [],
   onToggleRegisterEvent,
+  onToggleLikePost,
+  onToggleBookmarkPost,
+  onAddPostComment,
   onOpenPublishEvent,
+  emptyDescription,
+  emptyActionLabel = '发布主题活动',
+  canCurateMarket = false,
+  onRemoveFromMarket,
 }: CommunityEventsPanelProps) {
   const [expandedAgendaIds, setExpandedAgendaIds] = useState<Record<string, boolean>>({});
   const [modalEventId, setModalEventId] = useState<string | null>(null);
   const [contactNote, setContactNote] = useState('');
+
+  const postByEventId = useMemo(() => {
+    const map = new Map<string, CommunityPost>();
+    for (const post of communityPosts) {
+      if (post.linkedEventId && !map.has(post.linkedEventId)) {
+        map.set(post.linkedEventId, post);
+      }
+    }
+    return map;
+  }, [communityPosts]);
 
   const modalEvent = modalEventId ? events.find((e) => e.id === modalEventId) || null : null;
 
@@ -82,16 +117,21 @@ export function CommunityEventsPanel({
     return (
       <EmptyStateCard
         icon={<CalendarDays className="w-6 h-6" />}
-        description={`「${communityName}」当前筛选下暂无主题活动，主理人可发起线下交流、线上直播分享或收费实战培训。`}
+        description={
+          emptyDescription ||
+          `「${communityName}」当前筛选下暂无主题活动，主理人可发起线下交流、线上直播分享或收费实战培训。`
+        }
         action={
-          <button
-            type="button"
-            onClick={onOpenPublishEvent}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>发布主题活动</span>
-          </button>
+          onOpenPublishEvent ? (
+            <button
+              type="button"
+              onClick={onOpenPublishEvent}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{emptyActionLabel}</span>
+            </button>
+          ) : undefined
         }
       />
     );
@@ -140,6 +180,26 @@ export function CommunityEventsPanel({
                     )}
                     <span className="text-slate-300" aria-hidden="true">·</span>
                     <span className="text-slate-400">{ev.createdAt}</span>
+                    {ev.featuredInMarket && ev.featuredBy && (
+                      <>
+                        <span className="text-slate-300" aria-hidden="true">·</span>
+                        <span className="text-indigo-700 font-medium">
+                          已审核上架
+                        </span>
+                      </>
+                    )}
+                    {canCurateMarket && onRemoveFromMarket && (
+                      <>
+                        <span className="text-slate-300" aria-hidden="true">·</span>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveFromMarket(ev.id)}
+                          className="text-slate-500 hover:text-red-600 font-medium cursor-pointer transition-colors"
+                        >
+                          下架移出
+                        </button>
+                      </>
+                    )}
                   </div>
 
                   <h3 className="text-[15px] font-bold text-slate-900 leading-snug">
@@ -293,6 +353,13 @@ export function CommunityEventsPanel({
                   )}
                 </div>
               </div>
+
+              <PostEngagementBar
+                post={postByEventId.get(ev.id)}
+                onToggleLikePost={onToggleLikePost}
+                onToggleBookmarkPost={onToggleBookmarkPost}
+                onAddPostComment={onAddPostComment}
+              />
             </article>
           );
         })}
@@ -433,13 +500,13 @@ export function CommunityEventsPanel({
 interface CommunityEventInlineCardProps {
   event: CommunityEvent;
   onToggleRegisterEvent: (eventId: string) => void;
-  onJumpToEventsTab: () => void;
+  onJumpToMarketEvents?: () => void;
 }
 
 export function CommunityEventInlineCard({
   event,
   onToggleRegisterEvent,
-  onJumpToEventsTab,
+  onJumpToMarketEvents,
 }: CommunityEventInlineCardProps) {
   const fmt = EVENT_FORMAT_META[event.format];
   const FormatIcon = fmt.icon;
@@ -455,6 +522,12 @@ export function CommunityEventInlineCard({
           </span>
           <span className="text-slate-300" aria-hidden="true">·</span>
           <span className="font-semibold text-slate-900 truncate">{event.title}</span>
+          {event.featuredInMarket && (
+            <>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="text-indigo-700 font-semibold whitespace-nowrap">已上架市场</span>
+            </>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
           <span className="inline-flex items-center gap-1">
@@ -475,13 +548,15 @@ export function CommunityEventInlineCard({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onJumpToEventsTab}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
-        >
-          详情
-        </button>
+        {event.featuredInMarket && onJumpToMarketEvents && (
+          <button
+            type="button"
+            onClick={onJumpToMarketEvents}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
+          >
+            市场详情
+          </button>
+        )}
         <button
           type="button"
           disabled={!event.registeredByMe && isFull}

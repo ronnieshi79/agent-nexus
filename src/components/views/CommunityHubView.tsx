@@ -1,11 +1,13 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Blocks,
+  Bookmark,
   Briefcase,
   CalendarDays,
   Cpu,
+  FileText,
   Flame,
-  Pin,
+  MessageSquare,
   Rocket,
   UserCheck,
 } from 'lucide-react';
@@ -36,6 +38,12 @@ import {
   RailSectionLabel,
   WorkspacePrimaryRail,
 } from '../shared/ViewToolbar';
+import {
+  collectMyCommentInteractions,
+  isCommunityCurrentUser,
+} from '../community/MyCommentsPanel';
+import { MarketLeaderboardRail } from '../market/MarketLeaderboardRail';
+import { MarketOpportunitiesView } from '../market/MarketOpportunitiesView';
 import { AgentMarketView, type MarketEntityTab } from './AgentMarketView';
 import { CommunityDiscoverView, type SocialFeedScope } from './CommunityDiscoverView';
 
@@ -118,7 +126,12 @@ interface CommunityHubViewProps {
   }) => string;
   onTogglePinPost: (postId: string, principalName?: string) => void;
   onToggleLikePost: (postId: string) => void;
-  onAddPostComment: (postId: string, content: string) => void;
+  onToggleBookmarkPost: (postId: string) => void;
+  onAddPostComment: (
+    postId: string,
+    content: string,
+    replyTarget?: { commentId?: string; authorName?: string },
+  ) => void;
   onPublishZoneProject: (input: {
     zoneId: string;
     title: string;
@@ -130,6 +143,8 @@ interface CommunityHubViewProps {
   onClaimZoneProject: (oppId: string) => string;
   onPublishEvent: (input: PublishCommunityEventInput) => string;
   onToggleRegisterEvent: (eventId: string, note?: string) => void;
+  onToggleFeatureProject: (projectId: string) => void;
+  onToggleFeatureEvent: (eventId: string) => void;
   onJumpToKanban: (projectId?: string) => void;
 }
 
@@ -186,14 +201,19 @@ export function CommunityHubView({
   onPublishSkill,
   onTogglePinPost,
   onToggleLikePost,
+  onToggleBookmarkPost,
   onAddPostComment,
   onPublishZoneProject,
   onClaimZoneProject,
   onPublishEvent,
   onToggleRegisterEvent,
+  onToggleFeatureProject,
+  onToggleFeatureEvent,
   onJumpToKanban,
 }: CommunityHubViewProps) {
   const isServiceMode = activeTab.startsWith('service_');
+  const isMarketOpportunitiesMode =
+    activeTab === 'service_projects' || activeTab === 'service_events';
 
   const marketEntityTab: MarketEntityTab =
     activeTab === 'service_humans'
@@ -203,29 +223,39 @@ export function CommunityHubView({
         : 'agents';
 
   const socialFeedScope: SocialFeedScope =
-    activeTab === 'social_projects'
-      ? 'projects'
-      : activeTab === 'social_events'
-        ? 'events'
-        : activeTab === 'social_following'
-          ? 'following'
-          : activeTab === 'social_pinned'
-            ? 'pinned'
+    activeTab === 'social_following'
+      ? 'following'
+      : activeTab === 'social_mine'
+        ? 'mine'
+        : activeTab === 'social_favorites'
+          ? 'favorites'
+          : activeTab === 'social_comments'
+            ? 'comments'
             : 'all';
 
-  // Live rail counts for activeZone
-  const zoneHumansCount = useMemo(
+  const [marketRailSlideIndex, setMarketRailSlideIndex] = useState(0);
+  const [marketFocusTarget, setMarketFocusTarget] = useState<{
+    type: 'agent' | 'human' | 'skill';
+    id: string;
+  } | null>(null);
+
+  const clearMarketFocusTarget = useCallback(() => {
+    setMarketFocusTarget(null);
+  }, []);
+
+  // Live rail counts & unified market datasets for activeZone
+  const zoneHumansAll = useMemo(
     () =>
       humanExperts.filter(
         (h) =>
           h.zoneIds.includes(activeZone.id) ||
           marketplaceAgents.some((a) => a.ownerHumanId === h.id),
-      ).length,
+      ),
     [activeZone.id, humanExperts, marketplaceAgents],
   );
 
-  const zoneSkillsCount = useMemo(
-    () => marketSkills.filter((s) => s.zoneIds.includes(activeZone.id)).length,
+  const zoneSkillsAll = useMemo(
+    () => marketSkills.filter((s) => s.zoneIds.includes(activeZone.id)),
     [activeZone.id, marketSkills],
   );
 
@@ -234,15 +264,22 @@ export function CommunityHubView({
     [activeZone.id, communityPosts],
   );
 
-  const zoneProjectsCount = useMemo(
-    () => zoneProjects.filter((p) => p.zoneId === activeZone.id).length,
+  const curatedProjects = useMemo(
+    () =>
+      zoneProjects.filter((p) => p.zoneId === activeZone.id && Boolean(p.featuredInMarket)),
     [activeZone.id, zoneProjects],
   );
 
-  const zoneEventsCount = useMemo(
-    () => communityEvents.filter((ev) => ev.zoneId === activeZone.id).length,
+  const curatedEvents = useMemo(
+    () =>
+      communityEvents.filter((ev) => ev.zoneId === activeZone.id && Boolean(ev.featuredInMarket)),
     [activeZone.id, communityEvents],
   );
+
+  const zoneHumansCount = zoneHumansAll.length;
+  const zoneSkillsCount = zoneSkillsAll.length;
+  const curatedProjectsCount = curatedProjects.length;
+  const curatedEventsCount = curatedEvents.length;
 
   const followedSet = useMemo(() => new Set(followedEntityKeys), [followedEntityKeys]);
 
@@ -262,8 +299,21 @@ export function CommunityHubView({
     [followedSet, zonePosts],
   );
 
-  const pinnedPostsCount = useMemo(
-    () => zonePosts.filter((p) => Boolean(p.pinned)).length,
+  const myPublishedCount = useMemo(
+    () =>
+      zonePosts.filter(
+        (p) => p.authorEntityType !== 'agent' && isCommunityCurrentUser(p.authorName),
+      ).length,
+    [zonePosts],
+  );
+
+  const favoritesPostsCount = useMemo(
+    () => zonePosts.filter((p) => Boolean(p.bookmarkedByMe || p.likedByMe)).length,
+    [zonePosts],
+  );
+
+  const myCommentsCount = useMemo(
+    () => collectMyCommentInteractions(zonePosts).length,
     [zonePosts],
   );
 
@@ -285,20 +335,6 @@ export function CommunityHubView({
       tint: 'text-sky-600',
     },
     {
-      id: 'social_projects',
-      label: '项目共创',
-      count: zoneProjectsCount,
-      icon: Rocket,
-      tint: 'text-blue-600',
-    },
-    {
-      id: 'social_events',
-      label: '主题活动',
-      count: zoneEventsCount,
-      icon: CalendarDays,
-      tint: 'text-violet-600',
-    },
-    {
       id: 'social_following',
       label: '我的关注',
       count: followingPostsCount,
@@ -306,11 +342,25 @@ export function CommunityHubView({
       tint: 'text-indigo-600',
     },
     {
-      id: 'social_pinned',
-      label: '主理置顶',
-      count: pinnedPostsCount,
-      icon: Pin,
-      tint: 'text-amber-500',
+      id: 'social_mine',
+      label: '我的发布',
+      count: myPublishedCount,
+      icon: FileText,
+      tint: 'text-blue-600',
+    },
+    {
+      id: 'social_favorites',
+      label: '收藏点赞',
+      count: favoritesPostsCount,
+      icon: Bookmark,
+      tint: 'text-amber-600',
+    },
+    {
+      id: 'social_comments',
+      label: '我的评论',
+      count: myCommentsCount,
+      icon: MessageSquare,
+      tint: 'text-emerald-600',
     },
   ];
 
@@ -342,6 +392,20 @@ export function CommunityHubView({
       icon: Blocks,
       tint: 'text-amber-600',
     },
+    {
+      id: 'service_projects',
+      label: '共创项目',
+      count: curatedProjectsCount,
+      icon: Rocket,
+      tint: 'text-blue-600',
+    },
+    {
+      id: 'service_events',
+      label: '主题活动',
+      count: curatedEventsCount,
+      icon: CalendarDays,
+      tint: 'text-violet-600',
+    },
   ];
 
   return (
@@ -365,11 +429,7 @@ export function CommunityHubView({
                 icon={
                   <Icon
                     className={`w-3.5 h-3.5 shrink-0 ${
-                      active
-                        ? item.id === 'social_pinned'
-                          ? 'text-amber-300'
-                          : 'text-sky-300'
-                        : item.tint
+                      active ? 'text-sky-300' : item.tint
                     }`}
                   />
                 }
@@ -437,15 +497,72 @@ export function CommunityHubView({
         </div>
 
         <div className="flex-1 min-h-0 flex">
-          {isServiceMode ? (
-            <AgentMarketView
-              embeddedMode
-              controlledEntityTab={marketEntityTab}
-              onChangeEntityTab={(next) => {
-                if (next === 'humans') onChangeTab('service_humans');
-                else if (next === 'skills') onChangeTab('service_skills');
-                else onChangeTab('service_agents');
-              }}
+          {(() => {
+            const unifiedMarketRightRail = (
+              <MarketLeaderboardRail
+                slideIndex={marketRailSlideIndex}
+                onSlideIndexChange={setMarketRailSlideIndex}
+                agents={marketplaceAgents}
+                allAgents={allAgents}
+                humanExperts={zoneHumansAll}
+                skills={zoneSkillsAll}
+                agentLeases={agentLeases}
+                purchasedSkillIds={purchasedSkillIds}
+                communityPosts={zonePosts}
+                listedProjects={curatedProjects}
+                listedEvents={curatedEvents}
+                onSelectAgent={(agentId) => {
+                  onChangeTab('service_agents');
+                  setMarketFocusTarget({ type: 'agent', id: agentId });
+                }}
+                onSelectHuman={(humanId) => {
+                  onChangeTab('service_humans');
+                  setMarketFocusTarget({ type: 'human', id: humanId });
+                }}
+                onSelectSkill={(skillId) => {
+                  onChangeTab('service_skills');
+                  setMarketFocusTarget({ type: 'skill', id: skillId });
+                }}
+                onSelectProject={() => onChangeTab('service_projects')}
+                onSelectEvent={() => onChangeTab('service_events')}
+                onJumpToCommunityFeed={() => onChangeTab('social_all')}
+              />
+            );
+
+            if (isMarketOpportunitiesMode) {
+              return (
+                <MarketOpportunitiesView
+                  mode={activeTab === 'service_events' ? 'events' : 'projects'}
+                  activeZone={activeZone}
+                  zoneProjects={zoneProjects}
+                  communityEvents={communityEvents}
+                  communityPosts={communityPosts}
+                  onToggleLikePost={onToggleLikePost}
+                  onToggleBookmarkPost={onToggleBookmarkPost}
+                  onAddPostComment={onAddPostComment}
+                  onToggleRegisterEvent={onToggleRegisterEvent}
+                  onToggleFeatureProject={onToggleFeatureProject}
+                  onToggleFeatureEvent={onToggleFeatureEvent}
+                  onJumpToKanban={onJumpToKanban}
+                  onJumpToCommunityFeed={() => onChangeTab('social_all')}
+                  rightRail={unifiedMarketRightRail}
+                />
+              );
+            }
+
+            if (isServiceMode) {
+              return (
+                <AgentMarketView
+                  embeddedMode
+                  controlledEntityTab={marketEntityTab}
+                  onChangeEntityTab={(next) => {
+                    if (next === 'humans') onChangeTab('service_humans');
+                    else if (next === 'skills') onChangeTab('service_skills');
+                    else onChangeTab('service_agents');
+                  }}
+                  rightRail={unifiedMarketRightRail}
+                  focusTarget={marketFocusTarget}
+                  onClearFocusTarget={clearMarketFocusTarget}
               zones={zones}
               activeZone={activeZone}
               workspace={workspace}
@@ -477,18 +594,21 @@ export function CommunityHubView({
               onJumpToMountPrivate={onJumpToMountPrivate}
               onJumpToZoneProjects={(zoneId) => {
                 onSelectZone(zoneId);
-                onChangeTab('social_projects');
+                onChangeTab('service_projects');
               }}
             />
-          ) : (
+              );
+            }
+
+            return (
             <CommunityDiscoverView
               embeddedMode
               controlledFeedScope={socialFeedScope}
               onChangeFeedScope={(next) => {
-                if (next === 'projects') onChangeTab('social_projects');
-                else if (next === 'events') onChangeTab('social_events');
-                else if (next === 'following') onChangeTab('social_following');
-                else if (next === 'pinned') onChangeTab('social_pinned');
+                if (next === 'following') onChangeTab('social_following');
+                else if (next === 'mine') onChangeTab('social_mine');
+                else if (next === 'favorites') onChangeTab('social_favorites');
+                else if (next === 'comments') onChangeTab('social_comments');
                 else onChangeTab('social_all');
               }}
               zones={zones}
@@ -513,19 +633,25 @@ export function CommunityHubView({
               onAcquireSkill={onAcquireSkill}
               onTogglePinPost={onTogglePinPost}
               onToggleLikePost={onToggleLikePost}
+              onToggleBookmarkPost={onToggleBookmarkPost}
               onAddPostComment={onAddPostComment}
               onPublishZoneProject={onPublishZoneProject}
               onClaimZoneProject={onClaimZoneProject}
               onPublishEvent={onPublishEvent}
               onToggleRegisterEvent={onToggleRegisterEvent}
+              onToggleFeatureProject={onToggleFeatureProject}
+              onToggleFeatureEvent={onToggleFeatureEvent}
               onStartNegotiation={onStartNegotiation}
               onJumpToZoneMarket={(zoneId) => {
                 onSelectZone(zoneId);
                 onChangeTab('service_agents');
               }}
+              onJumpToMarketProjects={() => onChangeTab('service_projects')}
+              onJumpToMarketEvents={() => onChangeTab('service_events')}
               onJumpToKanban={onJumpToKanban}
             />
-          )}
+            );
+          })()}
         </div>
       </div>
     </div>

@@ -233,6 +233,10 @@ export function CollabSpacesPanel({
     };
   }, [openActionZoneId]);
 
+  useEffect(() => {
+    setOpenActionZoneId(null);
+  }, [mode]);
+
   // Create Private Community Drawer Form State (Official communities cannot be self-created)
   const [newScope, setNewScope] = useState<PrivateCommunityScope>('opc');
   const [newName, setNewName] = useState('');
@@ -353,7 +357,7 @@ export function CollabSpacesPanel({
     const defaultTaglineByScope: Record<PrivateCommunityScope, string> = {
       enterprise: '企业内部私有 Agent 社区，主理人统一治理成员准入、共享节点、专属服务市场与内部公告',
       opc: '由主理人自治运营的 OPC 私有社区，支持邀请码与申请准入，沉淀垂直领域专家与共创项目',
-      topic: '面向特定技术或行业方向的私有 Agent 社区，聚焦 Skills 沉淀、Agent 协同与精选内容交流',
+      topic: '面向特定技术或行业方向的私有 Agent 社区，聚焦 Skills 沉淀、Agent 协同与专题内容交流',
     };
 
     const newId = onCreateZone({
@@ -513,7 +517,7 @@ export function CollabSpacesPanel({
               </div>
             </div>
           ) : (
-            <div className="border border-slate-200 rounded-xl bg-white mb-16">
+            <div className="border border-slate-200 rounded-xl bg-white mb-24">
               {/* Desktop Column Header */}
               <div className="hidden @[880px]:grid @[880px]:grid-cols-[minmax(0,1fr)_164px_184px_104px_124px] @[880px]:items-center @[880px]:gap-4 px-5 py-2.5 bg-slate-50/90 border-b border-slate-200 rounded-t-xl text-[11px] font-semibold text-slate-500">
                 <div>Agent 社区</div>
@@ -547,7 +551,8 @@ export function CollabSpacesPanel({
                   const isJoiningPanelOpen = joiningZoneId === zone.id;
                   const isActionMenuOpen = openActionZoneId === zone.id;
                   const openUpwards =
-                    displayedZones.length >= 3 && rowIndex >= displayedZones.length - 2;
+                    (displayedZones.length === 3 && rowIndex === 2) ||
+                    (displayedZones.length >= 4 && rowIndex >= displayedZones.length - 2);
 
                   return (
                     <div
@@ -1194,29 +1199,39 @@ export function CollabSpacesPanel({
           </>
         }
       >
-        {confirmDeleteZone && (
-          <div className="space-y-3">
-            <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 flex items-center gap-3">
-              <span
-                className="w-9 h-9 rounded-lg text-xs font-bold text-white inline-flex items-center justify-center shrink-0"
-                style={{ backgroundColor: confirmDeleteZone.accentColor }}
-              >
-                {confirmDeleteZone.shortCode}
-              </span>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-900 truncate">
-                  {confirmDeleteZone.name}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5">
-                  {confirmDeleteZone.typeLabel} · {confirmDeleteZone.memberCount} 名成员
+        {confirmDeleteZone && (() => {
+          const delSharedNodeCnt = sharedNodes.filter(
+            (n) => n.zoneId === confirmDeleteZone.id,
+          ).length;
+          const delAgentCnt = agents.filter((a) =>
+            a.listedZoneIds.includes(confirmDeleteZone.id),
+          ).length;
+          return (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 flex items-center gap-3">
+                <span
+                  className="w-9 h-9 rounded-lg text-xs font-bold text-white inline-flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: confirmDeleteZone.accentColor }}
+                >
+                  {confirmDeleteZone.shortCode}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900 truncate">
+                    {confirmDeleteZone.name}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5 font-mono tabular-nums">
+                    {confirmDeleteZone.typeLabel} · {confirmDeleteZone.memberCount} 成员
+                    {delAgentCnt > 0 ? ` · ${delAgentCnt} Agent` : ''}
+                    {delSharedNodeCnt > 0 ? ` · ${delSharedNodeCnt} 共享节点` : ''}
+                  </div>
                 </div>
               </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                确认删除「<strong className="text-slate-900">{confirmDeleteZone.name}</strong>」后，该私有社区及其共享节点配置将从您的 Agent 社区列表与切换器中永久移除，此操作无法撤销。
+              </p>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              确认删除「<strong className="text-slate-900">{confirmDeleteZone.name}</strong>」后，该私有社区及其共享节点配置将从您的 Agent 社区列表与切换器中永久移除。
-            </p>
-          </div>
-        )}
+          );
+        })()}
       </ModalShell>
     </div>
   );

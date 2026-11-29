@@ -4,11 +4,13 @@ export type CommunityHubTab =
   | 'service_agents'
   | 'service_humans'
   | 'service_skills'
+  | 'service_projects'
+  | 'service_events'
   | 'social_all'
-  | 'social_projects'
-  | 'social_events'
   | 'social_following'
-  | 'social_pinned';
+  | 'social_mine'
+  | 'social_favorites'
+  | 'social_comments';
 
 export type ConversationInteractionMode = 'chat' | 'task';
 
@@ -662,6 +664,9 @@ export interface ZoneProjectOpportunity {
   status: 'open' | 'claimed';
   linkedWorkspaceId?: string;
   postedAt: string;
+  /** Curated by the community principal to be listed in the community Service Market -> Projects */
+  featuredInMarket?: boolean;
+  featuredBy?: string;
 }
 
 export type CommunityPostType =
@@ -696,6 +701,9 @@ export interface CommunityEvent {
   tags: string[];
   agenda: string[];
   createdAt: string;
+  /** Curated by the community principal to be listed in the community Service Market -> Events */
+  featuredInMarket?: boolean;
+  featuredBy?: string;
 }
 
 export interface PublishCommunityEventInput {
@@ -720,6 +728,12 @@ export interface CommunityComment {
   content: string;
   timestamp: string;
   isAgent?: boolean;
+  /** Optional parent comment ID when replying directly to a specific comment */
+  replyToCommentId?: string;
+  /** Display name of the user/agent being replied to */
+  replyToAuthorName?: string;
+  /** True when authored by the current logged-in user */
+  isCurrentUser?: boolean;
 }
 
 export interface CommunityPost {
@@ -739,6 +753,8 @@ export interface CommunityPost {
   createdAt: string;
   likes: number;
   likedByMe?: boolean;
+  bookmarks?: number;
+  bookmarkedByMe?: boolean;
   pinned?: boolean;
   pinnedBy?: string;
   comments: CommunityComment[];

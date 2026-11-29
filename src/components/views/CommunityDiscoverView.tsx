@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  ArrowUpRight,
   Blocks,
+  Bookmark,
   Briefcase,
   CalendarDays,
   Check,
   CheckCircle2,
   Clock,
   Copy,
+  FileText,
   Flame,
   Heart,
   Lock,
@@ -16,20 +19,27 @@ import {
   Pin,
   PinOff,
   Plus,
+  Reply,
   Rocket,
   Send,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Store,
   Trophy,
   UserCheck,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
+import { CommunityEventInlineCard } from '../community/CommunityEventsPanel';
 import {
-  CommunityEventInlineCard,
-  CommunityEventsPanel,
-} from '../community/CommunityEventsPanel';
+  MyCommentsPanel,
+  collectMyCommentInteractions,
+  isCommunityCurrentUser,
+  type MyCommentsFilter,
+} from '../community/MyCommentsPanel';
+import { PinnedPostsCarousel } from '../community/PinnedPostsCarousel';
 import {
   AgentIdentityName,
   AgentMark,
@@ -65,7 +75,7 @@ import type {
   ZoneProjectOpportunity,
 } from '../../types/agentnexus';
 
-export type SocialFeedScope = 'all' | 'projects' | 'events' | 'following' | 'pinned';
+export type SocialFeedScope = 'all' | 'following' | 'mine' | 'favorites' | 'comments';
 
 interface CommunityDiscoverViewProps {
   zones: CommunityZone[];
@@ -114,7 +124,12 @@ interface CommunityDiscoverViewProps {
   ) => void;
   onTogglePinPost: (postId: string, principalName?: string) => void;
   onToggleLikePost: (postId: string) => void;
-  onAddPostComment: (postId: string, content: string) => void;
+  onToggleBookmarkPost?: (postId: string) => void;
+  onAddPostComment: (
+    postId: string,
+    content: string,
+    replyTarget?: { commentId?: string; authorName?: string },
+  ) => void;
   onPublishZoneProject: (input: {
     zoneId: string;
     title: string;
@@ -126,8 +141,12 @@ interface CommunityDiscoverViewProps {
   onClaimZoneProject: (oppId: string) => string;
   onPublishEvent?: (input: PublishCommunityEventInput) => string;
   onToggleRegisterEvent?: (eventId: string, note?: string) => void;
+  onToggleFeatureProject?: (projectId: string) => void;
+  onToggleFeatureEvent?: (eventId: string) => void;
   onStartNegotiation: (agentId: string) => void;
   onJumpToZoneMarket: (zoneId: string) => void;
+  onJumpToMarketProjects?: () => void;
+  onJumpToMarketEvents?: () => void;
   onJumpToKanban: (projectId?: string) => void;
   embeddedMode?: boolean;
   controlledFeedScope?: SocialFeedScope;
@@ -235,13 +254,17 @@ export function CommunityDiscoverView({
   onAcquireSkill,
   onTogglePinPost,
   onToggleLikePost,
+  onToggleBookmarkPost,
   onAddPostComment,
   onPublishZoneProject,
   onClaimZoneProject,
   onPublishEvent,
   onToggleRegisterEvent,
+  onToggleFeatureProject,
+  onToggleFeatureEvent,
   onStartNegotiation,
-  onJumpToZoneMarket,
+  onJumpToMarketProjects,
+  onJumpToMarketEvents,
   onJumpToKanban,
   embeddedMode = false,
   controlledFeedScope,
@@ -256,13 +279,15 @@ export function CommunityDiscoverView({
     onChangeFeedScope?.(next);
   };
   const [topicFilter, setTopicFilter] = useState<'all' | CommunityPostType>('all');
-  const [projectStatusFilter, setProjectStatusFilter] = useState<'all' | 'open' | 'claimed'>('all');
-  const [eventFormatFilter, setEventFormatFilter] = useState<'all' | CommunityEventFormat>('all');
-  const [eventPricingFilter, setEventPricingFilter] = useState<'all' | 'free' | 'paid' | 'registered'>('all');
-  const [crossZoneFollowing, setCrossZoneFollowing] = useState(false);
+  const [favoritesSubFilter, setFavoritesSubFilter] = useState<'all' | 'bookmarks' | 'likes'>('all');
+  const [commentsSubFilter, setCommentsSubFilter] = useState<MyCommentsFilter>('all');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [rankingTab, setRankingTab] = useState<'users' | 'posts'>('users');
   const [copiedSkillId, setCopiedSkillId] = useState<string | null>(null);
+  const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
+  const [replyTargets, setReplyTargets] = useState<
+    Record<string, { commentId: string; authorName: string } | null>
+  >({});
 
   // Project Consultation Modal State
   const [consultProjectId, setConsultProjectId] = useState<string | null>(null);
@@ -334,12 +359,17 @@ export function CommunityDiscoverView({
       setInternalFeedScope('all');
     }
     setTopicFilter('all');
+    setFavoritesSubFilter('all');
+    setCommentsSubFilter('all');
     setSearchKeyword('');
   }, [activeZone.id, embeddedMode]);
 
   const isPublicCommunity = activeCommunity.kind === 'official';
   const hasAccess = isPublicCommunity || joinedZoneIds.includes(activeCommunity.id);
-  const canManagePin = Boolean(activeCommunity.isCurrentUserPrincipal);
+  // Only private communities owned/managed by the current user expose pin & market curation controls (official zone is read-only showcase)
+  const canManagePrincipal =
+    activeCommunity.kind === 'private' &&
+    Boolean(activeCommunity.isCurrentUserPrincipal || activeCommunity.createdByMe);
 
   const projectMap = useMemo(() => {
     const map = new Map<string, ZoneProjectOpportunity>();
@@ -367,75 +397,69 @@ export function CommunityDiscoverView({
 
   const followedSet = useMemo(() => new Set(followedEntityKeys), [followedEntityKeys]);
 
-  const zoneMap = useMemo(() => {
-    const map = new Map<string, CommunityZone>();
-    zones.forEach((z) => map.set(z.id, z));
-    return map;
-  }, [zones]);
-
-  const accessibleZoneIdSet = useMemo(() => {
-    const set = new Set<string>(joinedZoneIds);
-    zones.forEach((z) => {
-      if (z.kind === 'official' && !z.comingSoon) set.add(z.id);
-    });
-    return set;
-  }, [joinedZoneIds, zones]);
-
   const zonePosts = useMemo(
     () => communityPosts.filter((p) => p.zoneId === activeCommunity.id),
     [activeCommunity.id, communityPosts],
   );
 
-  const followingCountInScope = useMemo(() => {
-    const pool = crossZoneFollowing
-      ? communityPosts.filter((p) => accessibleZoneIdSet.has(p.zoneId))
-      : zonePosts;
-    return pool.filter((p) => {
-      const primaryKey = getPostAuthorFollowKey(p);
-      if (followedSet.has(primaryKey)) return true;
-      if (p.authorEntityType === 'agent' && p.authorOwnerName) {
-        return followedSet.has(getHumanFollowKey(p.authorOwnerName));
-      }
-      return false;
-    }).length;
-  }, [accessibleZoneIdSet, communityPosts, crossZoneFollowing, followedSet, zonePosts]);
+  const followingCountInScope = useMemo(
+    () =>
+      zonePosts.filter((p) => {
+        const primaryKey = getPostAuthorFollowKey(p);
+        if (followedSet.has(primaryKey)) return true;
+        if (p.authorEntityType === 'agent' && p.authorOwnerName) {
+          return followedSet.has(getHumanFollowKey(p.authorOwnerName));
+        }
+        return false;
+      }).length,
+    [followedSet, zonePosts],
+  );
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<'all' | CommunityPostType, number> = {
-      all: zonePosts.length,
-      discussion: 0,
-      project: 0,
-      event: 0,
-      skill_share: 0,
-      agn_recommend: 0,
-      announcement: 0,
-    };
-    zonePosts.forEach((p) => {
-      if (counts[p.type] !== undefined) {
-        counts[p.type] += 1;
-      }
-    });
-    return counts;
-  }, [zonePosts]);
-
-  const pinnedPostsCount = useMemo(
-    () => zonePosts.filter((p) => Boolean(p.pinned)).length,
+  const pinnedPosts = useMemo(
+    () => zonePosts.filter((p) => Boolean(p.pinned)),
     [zonePosts],
   );
 
-  const scopeBasePosts = useMemo(() => {
-    const pool =
-      feedScope === 'following' && crossZoneFollowing
-        ? communityPosts.filter((p) => accessibleZoneIdSet.has(p.zoneId))
-        : zonePosts;
+  const myPublishedCount = useMemo(
+    () =>
+      zonePosts.filter(
+        (p) => p.authorEntityType !== 'agent' && isCommunityCurrentUser(p.authorName),
+      ).length,
+    [zonePosts],
+  );
 
-    return pool.filter((p) => {
-      if (feedScope === 'projects') {
-        return p.type === 'project';
-      }
-      if (feedScope === 'events') {
-        return p.type === 'event';
-      }
+  const bookmarkedPostsCount = useMemo(
+    () => zonePosts.filter((p) => Boolean(p.bookmarkedByMe)).length,
+    [zonePosts],
+  );
+
+  const likedPostsCount = useMemo(
+    () => zonePosts.filter((p) => Boolean(p.likedByMe)).length,
+    [zonePosts],
+  );
+
+  const favoritesPostsCount = useMemo(
+    () => zonePosts.filter((p) => Boolean(p.bookmarkedByMe || p.likedByMe)).length,
+    [zonePosts],
+  );
+
+  const myCommentInteractions = useMemo(
+    () => collectMyCommentInteractions(zonePosts),
+    [zonePosts],
+  );
+
+  const repliesToMeCount = useMemo(
+    () => myCommentInteractions.filter((item) => item.kind !== 'my_comment').length,
+    [myCommentInteractions],
+  );
+
+  const sentCommentsCount = useMemo(
+    () => myCommentInteractions.filter((item) => item.kind === 'my_comment').length,
+    [myCommentInteractions],
+  );
+
+  const scopeBasePosts = useMemo(() => {
+    return zonePosts.filter((p) => {
       if (feedScope === 'following') {
         const primaryKey = getPostAuthorFollowKey(p);
         const ownerFollowed =
@@ -444,12 +468,17 @@ export function CommunityDiscoverView({
             : false;
         return followedSet.has(primaryKey) || ownerFollowed;
       }
-      if (feedScope === 'pinned') {
-        return Boolean(p.pinned);
+      if (feedScope === 'mine') {
+        return p.authorEntityType !== 'agent' && isCommunityCurrentUser(p.authorName);
+      }
+      if (feedScope === 'favorites') {
+        if (favoritesSubFilter === 'bookmarks') return Boolean(p.bookmarkedByMe);
+        if (favoritesSubFilter === 'likes') return Boolean(p.likedByMe);
+        return Boolean(p.bookmarkedByMe || p.likedByMe);
       }
       return true;
     });
-  }, [accessibleZoneIdSet, communityPosts, crossZoneFollowing, feedScope, followedSet, zonePosts]);
+  }, [favoritesSubFilter, feedScope, followedSet, zonePosts]);
 
   const scopeTopicCounts = useMemo(() => {
     const counts: Record<'all' | CommunityPostType, number> = {
@@ -472,7 +501,7 @@ export function CommunityDiscoverView({
   const communityFeedPosts = useMemo(() => {
     const q = searchKeyword.trim().toLowerCase();
     const filtered = scopeBasePosts.filter((p) => {
-      if (feedScope !== 'projects' && feedScope !== 'events' && topicFilter !== 'all' && p.type !== topicFilter) return false;
+      if (topicFilter !== 'all' && p.type !== topicFilter) return false;
       if (!q) return true;
       const haystack = [
         p.title,
@@ -486,44 +515,12 @@ export function CommunityDiscoverView({
       return haystack.includes(q);
     });
     return [...filtered].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
-  }, [feedScope, scopeBasePosts, searchKeyword, topicFilter]);
+  }, [scopeBasePosts, searchKeyword, topicFilter]);
 
   const communityOpenProjects = useMemo(
     () => zoneProjects.filter((p) => p.zoneId === activeCommunity.id),
     [activeCommunity.id, zoneProjects],
   );
-
-  const filteredZoneProjects = useMemo(() => {
-    const q = searchKeyword.trim().toLowerCase();
-    return communityOpenProjects.filter((p) => {
-      if (projectStatusFilter !== 'all' && p.status !== projectStatusFilter) return false;
-      if (!q) return true;
-      return [p.title, p.summary, p.publisher, ...p.requiredRoles]
-        .join(' ')
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [communityOpenProjects, projectStatusFilter, searchKeyword]);
-
-  const communityZoneEvents = useMemo(
-    () => communityEvents.filter((ev) => ev.zoneId === activeCommunity.id),
-    [activeCommunity.id, communityEvents],
-  );
-
-  const filteredZoneEvents = useMemo(() => {
-    const q = searchKeyword.trim().toLowerCase();
-    return communityZoneEvents.filter((ev) => {
-      if (eventFormatFilter !== 'all' && ev.format !== eventFormatFilter) return false;
-      if (eventPricingFilter === 'free' && !(ev.isFree || ev.priceCny <= 0)) return false;
-      if (eventPricingFilter === 'paid' && (ev.isFree || ev.priceCny <= 0)) return false;
-      if (eventPricingFilter === 'registered' && !ev.registeredByMe) return false;
-      if (!q) return true;
-      return [ev.title, ev.summary, ev.hostName, ev.location, ...ev.tags]
-        .join(' ')
-        .toLowerCase()
-        .includes(q);
-    });
-  }, [communityZoneEvents, eventFormatFilter, eventPricingFilter, searchKeyword]);
 
   const trendingPostsRanking = useMemo(() => {
     return [...zonePosts]
@@ -539,8 +536,14 @@ export function CommunityDiscoverView({
       (a) => a.isListedInMarket && a.listedZoneIds.includes(activeCommunity.id),
     ).length;
     const skillCnt = marketSkills.filter((s) => s.zoneIds.includes(activeCommunity.id)).length;
-    return agentCnt + skillCnt;
-  }, [activeCommunity.id, allAgents, marketSkills]);
+    const projCnt = zoneProjects.filter(
+      (p) => p.zoneId === activeCommunity.id && Boolean(p.featuredInMarket),
+    ).length;
+    const eventCnt = communityEvents.filter(
+      (ev) => ev.zoneId === activeCommunity.id && Boolean(ev.featuredInMarket),
+    ).length;
+    return agentCnt + skillCnt + projCnt + eventCnt;
+  }, [activeCommunity.id, allAgents, communityEvents, marketSkills, zoneProjects]);
 
   const activeUserRankings = useMemo(() => {
     type RankedUser = {
@@ -775,8 +778,8 @@ export function CommunityDiscoverView({
         type: composerMode,
         title: postTitle.trim() || postBody.trim().slice(0, 32),
         content: postBody.trim() || postTitle.trim(),
-        pinned: canManagePin && composerPin,
-        pinnedBy: canManagePin && composerPin ? activeCommunity.principalName : undefined,
+        pinned: canManagePrincipal && composerPin,
+        pinnedBy: canManagePrincipal && composerPin ? activeCommunity.principalName : undefined,
         linkedAgentId:
           composerMode === 'agn_recommend' && selectedPublishAgentId
             ? selectedPublishAgentId
@@ -790,13 +793,7 @@ export function CommunityDiscoverView({
     setSkillPrice(0);
     setEventAgendaText('');
     setComposerPin(false);
-    if (composerMode === 'project') {
-      setFeedScope('projects');
-    } else if (composerMode === 'event') {
-      setFeedScope('events');
-    } else {
-      setFeedScope('all');
-    }
+    setFeedScope('all');
     setTopicFilter('all');
     setIsComposerOpen(false);
   };
@@ -805,9 +802,30 @@ export function CommunityDiscoverView({
     e.preventDefault();
     const text = (commentDrafts[postId] || '').trim();
     if (!text) return;
-    onAddPostComment(postId, text);
+    const target = replyTargets[postId] || undefined;
+    onAddPostComment(postId, text, target || undefined);
     setCommentDrafts((prev) => ({ ...prev, [postId]: '' }));
+    setReplyTargets((prev) => ({ ...prev, [postId]: null }));
     setExpandedComments((prev) => ({ ...prev, [postId]: true }));
+  };
+
+  const handleFocusPost = (postId: string, expandComments = false) => {
+    if (feedScope !== 'all') {
+      setFeedScope('all');
+    }
+    setTopicFilter('all');
+    setSearchKeyword('');
+    if (expandComments) {
+      setExpandedComments((prev) => ({ ...prev, [postId]: true }));
+    }
+    setHighlightedPostId(postId);
+    window.setTimeout(() => {
+      const el = document.getElementById(`community-post-${postId}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+    window.setTimeout(() => {
+      setHighlightedPostId((prev) => (prev === postId ? null : prev));
+    }, 2400);
   };
 
   const socialChannels: {
@@ -816,16 +834,14 @@ export function CommunityDiscoverView({
     icon: typeof Flame;
     count: number;
   }[] = [
-    { id: 'all', label: '全部动态', icon: Flame, count: categoryCounts.all },
-    { id: 'projects', label: '项目共创', icon: Rocket, count: communityOpenProjects.length },
-    { id: 'events', label: '主题活动', icon: CalendarDays, count: communityZoneEvents.length },
+    { id: 'all', label: '全部动态', icon: Flame, count: zonePosts.length },
     { id: 'following', label: '我的关注', icon: UserCheck, count: followingCountInScope },
-    { id: 'pinned', label: '主理置顶', icon: Pin, count: pinnedPostsCount },
+    { id: 'mine', label: '我的发布', icon: FileText, count: myPublishedCount },
+    { id: 'favorites', label: '收藏点赞', icon: Bookmark, count: favoritesPostsCount },
+    { id: 'comments', label: '我的评论', icon: MessageSquare, count: myCommentInteractions.length },
   ];
 
   const resolveComposerMode = (): CommunityPostType => {
-    if (feedScope === 'projects') return 'project';
-    if (feedScope === 'events') return 'event';
     return topicFilter === 'all' ? 'discussion' : topicFilter;
   };
 
@@ -854,13 +870,7 @@ export function CommunityDiscoverView({
                   icon={
                     <Icon
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        active
-                          ? item.id === 'pinned'
-                            ? 'text-amber-300'
-                            : 'text-sky-300'
-                          : item.id === 'pinned'
-                            ? 'text-amber-500'
-                            : 'text-slate-400'
+                        active ? 'text-sky-300' : 'text-slate-400'
                       }`}
                     />
                   }
@@ -874,140 +884,131 @@ export function CommunityDiscoverView({
 
       {/* RIGHT MAIN WORKSPACE COLUMN: Top Search, Contextual Filters & Actions Flush-Aligned with Content */}
       <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 @container/view">
-        {/* Content-Level Functional Toolbar (Aligned Flush with Content Stream Below) */}
+        {/* Content-Level Functional Toolbar (Aligned Flush with Content Stream Below; No Filters in Right Slot) */}
         <ViewToolbar
-        left={
-          <>
-            {hasAccess ? (
-              <>
-                <ToolbarSearch
-                  value={searchKeyword}
-                  onChange={setSearchKeyword}
-                  placeholder={
-                    feedScope === 'projects'
-                      ? `在「${activeCommunity.name}」搜索共创项目、所需角色...`
-                      : feedScope === 'events'
-                        ? `在「${activeCommunity.name}」搜索主题活动、主理人或地点...`
-                        : `在「${activeCommunity.name}」搜索帖子、Skill、标签或作者...`
-                  }
-                  widthClass="w-full sm:w-56 lg:w-64"
-                />
-                {feedScope === 'projects' ? (
-                  <ToolbarDropdown
-                    label="状态"
-                    value={projectStatusFilter}
-                    defaultValue="all"
-                    onChange={setProjectStatusFilter}
-                    options={[
-                      { id: 'all', label: '全部项目', hint: `${communityOpenProjects.length}` },
-                      {
-                        id: 'open',
-                        label: '招募共创中',
-                        hint: `${communityOpenProjects.filter((p) => p.status === 'open').length}`,
-                      },
-                      {
-                        id: 'claimed',
-                        label: '已立项协同',
-                        hint: `${communityOpenProjects.filter((p) => p.status === 'claimed').length}`,
-                      },
-                    ]}
+          left={
+            <>
+              {hasAccess ? (
+                <>
+                  <ToolbarSearch
+                    value={searchKeyword}
+                    onChange={setSearchKeyword}
+                    placeholder={
+                      feedScope === 'comments'
+                        ? `在「${activeCommunity.name}」搜索我的评论、回复内容或原帖...`
+                        : `在「${activeCommunity.name}」搜索动态、活动、项目、Skill 或作者...`
+                    }
+                    widthClass="w-full sm:w-56 lg:w-64"
                   />
-                ) : feedScope === 'events' ? (
-                  <>
+                  {feedScope === 'favorites' ? (
+                    <div
+                      className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200/80 text-xs shrink-0"
+                      role="tablist"
+                      aria-label="收藏点赞筛选"
+                    >
+                      {(
+                        [
+                          { id: 'all', label: '全部', count: favoritesPostsCount },
+                          { id: 'bookmarks', label: '我的收藏', count: bookmarkedPostsCount },
+                          { id: 'likes', label: '我的点赞', count: likedPostsCount },
+                        ] as const
+                      ).map((tab) => {
+                        const active = favoritesSubFilter === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setFavoritesSubFilter(tab.id)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-white text-slate-900 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            <span>{tab.label}</span>
+                            <span className="text-[10px] font-mono tabular-nums opacity-70">
+                              {tab.count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : feedScope === 'comments' ? (
+                    <div
+                      className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200/80 text-xs shrink-0"
+                      role="tablist"
+                      aria-label="评论互动筛选"
+                    >
+                      {(
+                        [
+                          { id: 'all', label: '全部互动', count: myCommentInteractions.length },
+                          { id: 'replies_to_me', label: '收到回复', count: repliesToMeCount },
+                          { id: 'sent_by_me', label: '我发出的', count: sentCommentsCount },
+                        ] as const
+                      ).map((tab) => {
+                        const active = commentsSubFilter === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setCommentsSubFilter(tab.id)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-white text-slate-900 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            <span>{tab.label}</span>
+                            <span className="text-[10px] font-mono tabular-nums opacity-70">
+                              {tab.count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
                     <ToolbarDropdown
-                      label="形式"
-                      value={eventFormatFilter}
+                      label="类型"
+                      value={topicFilter}
                       defaultValue="all"
-                      onChange={setEventFormatFilter}
+                      onChange={setTopicFilter}
                       options={[
-                        { id: 'all', label: '全部形式', hint: `${communityZoneEvents.length}` },
-                        {
-                          id: 'offline_meetup',
-                          label: '线下交流',
-                          hint: `${communityZoneEvents.filter((e) => e.format === 'offline_meetup').length}`,
-                        },
-                        {
-                          id: 'online_live',
-                          label: '线上直播分享',
-                          hint: `${communityZoneEvents.filter((e) => e.format === 'online_live').length}`,
-                        },
-                        {
-                          id: 'workshop_training',
-                          label: '实战培训',
-                          hint: `${communityZoneEvents.filter((e) => e.format === 'workshop_training').length}`,
-                        },
+                        { id: 'all', label: '全部类型', hint: `${scopeTopicCounts.all}` },
+                        { id: 'discussion', label: '分享讨论', hint: `${scopeTopicCounts.discussion}` },
+                        { id: 'project', label: '项目共创', hint: `${scopeTopicCounts.project}` },
+                        { id: 'event', label: '主题活动', hint: `${scopeTopicCounts.event}` },
+                        { id: 'skill_share', label: '发布 Skill', hint: `${scopeTopicCounts.skill_share}` },
+                        { id: 'agn_recommend', label: '专家 Agent', hint: `${scopeTopicCounts.agn_recommend}` },
+                        { id: 'announcement', label: '社区公告', hint: `${scopeTopicCounts.announcement}` },
                       ]}
                     />
-                    <ToolbarDropdown
-                      label="费用"
-                      value={eventPricingFilter}
-                      defaultValue="all"
-                      onChange={setEventPricingFilter}
-                      options={[
-                        { id: 'all', label: '全部费用', hint: `${communityZoneEvents.length}` },
-                        {
-                          id: 'free',
-                          label: '免费活动',
-                          hint: `${communityZoneEvents.filter((e) => e.isFree || e.priceCny <= 0).length}`,
-                        },
-                        {
-                          id: 'paid',
-                          label: '收费活动',
-                          hint: `${communityZoneEvents.filter((e) => !e.isFree && e.priceCny > 0).length}`,
-                        },
-                        {
-                          id: 'registered',
-                          label: '我已报名',
-                          hint: `${communityZoneEvents.filter((e) => e.registeredByMe).length}`,
-                        },
-                      ]}
-                    />
-                  </>
-                ) : (
-                  <ToolbarDropdown
-                    label="分类"
-                    value={topicFilter}
-                    defaultValue="all"
-                    onChange={setTopicFilter}
-                    options={[
-                      { id: 'all', label: '全部分类', hint: `${scopeTopicCounts.all}` },
-                      { id: 'discussion', label: '分享讨论', hint: `${scopeTopicCounts.discussion}` },
-                      { id: 'project', label: '项目共创', hint: `${scopeTopicCounts.project}` },
-                      { id: 'event', label: '主题活动', hint: `${scopeTopicCounts.event}` },
-                      { id: 'skill_share', label: '发布 Skill', hint: `${scopeTopicCounts.skill_share}` },
-                      { id: 'agn_recommend', label: '专家 Agent', hint: `${scopeTopicCounts.agn_recommend}` },
-                      { id: 'announcement', label: '社区公告', hint: `${scopeTopicCounts.announcement}` },
-                    ]}
-                  />
-                )}
-              </>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-                <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>私有社区 · 加入后解锁完整讨论与共创</span>
-              </span>
-            )}
-          </>
-        }
-        right={
-          hasAccess ? (
-            <button
-              type="button"
-              onClick={() => openComposer(resolveComposerMode())}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer whitespace-nowrap transition-colors shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>
-                {feedScope === 'projects'
-                  ? '发起项目共创'
-                  : feedScope === 'events'
-                    ? '发布主题活动'
-                    : '发布内容'}
-              </span>
-            </button>
-          ) : undefined
-        }
-      />
+                  )}
+                </>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                  <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>私有社区 · 加入后解锁完整讨论与共创</span>
+                </span>
+              )}
+            </>
+          }
+          right={
+            hasAccess ? (
+              <button
+                type="button"
+                onClick={() => openComposer(resolveComposerMode())}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer whitespace-nowrap transition-colors shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>发布动态</span>
+              </button>
+            ) : undefined
+          }
+        />
 
       {/* Scrollable Community Workspace (Center Feed + Right Community Projects) */}
       <div className={`flex-1 min-h-0 overflow-y-auto clean-scroll bg-white ${WORKSPACE_GUTTER_CLASS} py-5`}>
@@ -1067,303 +1068,133 @@ export function CommunityDiscoverView({
                     </button>
                   </div>
                 </div>
+              ) : feedScope === 'comments' ? (
+                /* Dedicated Perspective View for 「我的评论」: comments, incoming replies & quick inline interaction */
+                <MyCommentsPanel
+                  communityName={activeCommunity.name}
+                  zonePosts={zonePosts}
+                  allAgents={allAgents}
+                  filter={commentsSubFilter}
+                  searchKeyword={searchKeyword}
+                  onAddPostComment={onAddPostComment}
+                  onJumpToPost={(postId) => handleFocusPost(postId, true)}
+                />
               ) : (
-                <>
-                  {/* DEDICATED CO-CREATION PROJECTS HUB when feedScope === 'projects' */}
-                  {feedScope === 'projects' ? (
-                    <div className="divide-y divide-slate-200/80 border-t border-b border-slate-200/80">
-                      {filteredZoneProjects.length === 0 ? (
-                        <EmptyStateCard
-                          icon={<Rocket className="w-6 h-6" />}
-                          description={`「${activeCommunity.name}」当前筛选下暂无项目共创，欢迎发起首个共创项目。`}
-                          action={
-                            <button
-                              type="button"
-                              onClick={() => openComposer('project')}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>发起项目共创</span>
-                            </button>
-                          }
-                        />
-                      ) : (
-                        filteredZoneProjects.map((proj) => {
-                          const projInquiries = projectInquiryLog[proj.id] || [];
-                          const linkedDiscussion = zonePosts.find(
-                            (p) => p.linkedProjectId === proj.id,
-                          );
-                          return (
-                            <article
-                              key={proj.id}
-                              className="py-5 space-y-3 hover:bg-slate-50/40 transition-colors"
-                            >
-                              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                                <div className="min-w-0 space-y-1">
-                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                                    <span
-                                      className={`inline-flex items-center gap-1 font-semibold ${
-                                        proj.direction === 'published_by_me'
-                                          ? 'text-emerald-700'
-                                          : proj.status === 'claimed'
-                                            ? 'text-slate-600'
-                                            : 'text-blue-700'
-                                      }`}
-                                    >
-                                      <Rocket className="w-3 h-3" />
-                                      <span>
-                                        {proj.direction === 'published_by_me'
-                                          ? '我发起的共创'
-                                          : proj.status === 'claimed'
-                                            ? '已立项协同'
-                                            : '招募共创中'}
-                                      </span>
-                                    </span>
-                                    <span className="text-slate-300" aria-hidden="true">·</span>
-                                    <span className="text-slate-600 font-medium">{proj.publisher}</span>
-                                    <span className="text-slate-300" aria-hidden="true">·</span>
-                                    <span className="text-slate-400">{proj.postedAt}</span>
-                                    {projInquiries.length > 0 && (
-                                      <>
-                                        <span className="text-slate-300" aria-hidden="true">·</span>
-                                        <span className="text-emerald-700 font-semibold">
-                                          已发送 {projInquiries.length} 条咨询
-                                        </span>
-                                      </>
-                                    )}
-                                  </div>
-                                  <h3 className="text-sm font-bold text-slate-900 leading-snug">
-                                    {proj.title}
-                                  </h3>
-                                  <p className="text-xs text-slate-600 leading-relaxed">
-                                    {proj.summary}
-                                  </p>
-                                </div>
-
-                                <div className="text-left sm:text-right shrink-0">
-                                  <div className="text-sm font-bold font-mono tabular-nums text-slate-900">
-                                    ${proj.budgetUsd.toLocaleString('en-US')}
-                                  </div>
-                                  <div className="text-[11px] font-mono tabular-nums text-slate-500 inline-flex items-center gap-1 mt-0.5">
-                                    <Clock className="w-3 h-3" />
-                                    <span>{proj.durationDays} 天周期</span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600 min-w-0">
-                                  <span className="text-slate-400">需求角色</span>
-                                  <span className="font-medium text-slate-700">
-                                    {proj.requiredRoles.join(' · ')}
-                                  </span>
-                                  <span className="text-slate-300" aria-hidden="true">·</span>
-                                  <span className="text-slate-500">
-                                    {proj.serviceModePref === 'any'
-                                      ? '纯 Agent / 人+Agent 皆可'
-                                      : SERVICE_MODE_LABELS[proj.serviceModePref]}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center gap-2 shrink-0">
-                                  {linkedDiscussion && (
-                                    <span className="text-[11px] font-mono tabular-nums text-slate-400 mr-1">
-                                      {linkedDiscussion.likes} 赞同 · {linkedDiscussion.comments.length} 讨论
-                                    </span>
-                                  )}
-                                  {(proj.direction === 'published_by_me' ||
-                                    proj.status === 'claimed') && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onJumpToKanban(proj.linkedWorkspaceId)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
-                                    >
-                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                      <span>进看板</span>
-                                    </button>
-                                  )}
-                                  {proj.direction !== 'published_by_me' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => openProjectConsult(proj.id)}
-                                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
-                                    >
-                                      <MessageCircle className="w-3.5 h-3.5" />
-                                      <span>咨询共创</span>
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            </article>
-                          );
-                        })
-                      )}
-                    </div>
-                  ) : feedScope === 'events' ? (
-                    <CommunityEventsPanel
-                      communityName={activeCommunity.name}
-                      events={filteredZoneEvents}
-                      onToggleRegisterEvent={(eventId, note) =>
-                        onToggleRegisterEvent?.(eventId, note)
-                      }
-                      onOpenPublishEvent={() => openComposer('event')}
-                    />
-                  ) : (
-                    <>
-                  {/* Active Filter Context Bar (shown when filtering by scope / topic / search) */}
-                  {(feedScope !== 'all' || topicFilter !== 'all' || searchKeyword.trim()) && (
-                    <div className="pb-2.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex flex-wrap items-center gap-2 text-slate-600 min-w-0">
-                        <span className="font-semibold text-slate-900">
-                          {feedScope === 'pinned'
-                            ? '主理置顶'
-                            : feedScope === 'following'
-                              ? '我的关注'
-                              : '全部动态'}
-                        </span>
-                        {topicFilter !== 'all' && (
-                          <>
-                            <span className="text-slate-300" aria-hidden="true">·</span>
-                            <span className="font-semibold text-blue-700">
-                              {POST_TYPE_META[topicFilter].label}
-                            </span>
-                          </>
-                        )}
-                        <span className="text-slate-300" aria-hidden="true">·</span>
-                        {feedScope === 'following' && (
-                          <>
-                            <span className="font-mono tabular-nums text-slate-500">
-                              已关注 {followedEntityKeys.length} 位成员/AGN
-                            </span>
-                            <span className="text-slate-300" aria-hidden="true">·</span>
-                          </>
-                        )}
-                        <span className="font-mono tabular-nums text-slate-500">
-                          共 {communityFeedPosts.length} 篇
-                        </span>
-                        {searchKeyword.trim() && (
-                          <>
-                            <span className="text-slate-300" aria-hidden="true">·</span>
-                            <span className="truncate text-slate-500">
-                              关键词 “{searchKeyword.trim()}”
-                            </span>
-                          </>
-                        )}
+                /* Unified Chronological Timeline Feed across all / following / mine / favorites */
+                <div className="divide-y divide-slate-200/80 border-t border-b border-slate-200/80">
+                  {communityFeedPosts.length === 0 ? (
+                    feedScope === 'following' ? (
+                      <div className="py-12 px-6 text-center space-y-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 inline-flex items-center justify-center mx-auto">
+                          <UserCheck className="w-5 h-5" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-sm font-bold text-slate-900">
+                            {followedEntityKeys.length === 0
+                              ? '你还没有关注任何社区成员或 Agent'
+                              : `「${activeCommunity.name}」当前暂无你关注的成员动态`}
+                          </p>
+                          <p className="text-xs text-slate-500 max-w-md mx-auto">
+                            关注感兴趣的社区成员或高频协作的专家 Agent 后，他们发布的分享讨论、主题活动与项目共创都会汇聚在这里。
+                          </p>
+                        </div>
                       </div>
-
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        {feedScope === 'following' && (
-                          <button
-                            type="button"
-                            onClick={() => setCrossZoneFollowing((v) => !v)}
-                            className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
-                              crossZoneFollowing
-                                ? 'bg-blue-50 border-blue-200 text-blue-700'
-                                : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            {crossZoneFollowing ? '已含全部已加社区' : '仅当前社区 · 切换全社区'}
-                          </button>
-                        )}
+                    ) : feedScope === 'mine' ? (
+                      <div className="py-12 px-6 text-center space-y-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 inline-flex items-center justify-center mx-auto">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-sm font-bold text-slate-900">你在本社区暂未发布动态</p>
+                          <p className="text-xs text-slate-500 max-w-md mx-auto">
+                            你发起的分享讨论、项目共创、主题活动与 Skill 分享都会沉淀在这里，方便随时查看互动与跟进进度。
+                          </p>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            setFeedScope('all');
-                            setTopicFilter('all');
-                            setSearchKeyword('');
-                          }}
-                          className="text-[11px] font-semibold text-blue-700 hover:text-blue-900 cursor-pointer shrink-0"
+                          onClick={() => openComposer('discussion')}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
                         >
-                          查看全部
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>发布首条动态</span>
                         </button>
                       </div>
-                    </div>
-                  )}
-
-                  {/* Information Flow Stream */}
-                  <div className="divide-y divide-slate-200/80 border-t border-b border-slate-200/80">
-                    {communityFeedPosts.length === 0 ? (
-                      feedScope === 'following' ? (
-                        <div className="py-12 px-6 text-center space-y-3.5">
-                          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 inline-flex items-center justify-center mx-auto">
-                            <UserCheck className="w-5 h-5" />
-                          </div>
-                          <div className="space-y-1">
-                            <p className="text-sm font-bold text-slate-900">
-                              {followedEntityKeys.length === 0
-                                ? '你还没有关注任何社区成员或 AGN'
-                                : `当前筛选下暂无你关注的成员动态`}
-                            </p>
-                            <p className="text-xs text-slate-500 max-w-md mx-auto">
-                              关注感兴趣的社区成员或高频协作的 AGN 后，他们的分享讨论与项目招募动态会第一时间汇聚在这里。
-                            </p>
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                            {!crossZoneFollowing && followedEntityKeys.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => setCrossZoneFollowing(true)}
-                                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
-                              >
-                                查看全部已加社区的关注动态
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFeedScope('all');
-                                setTopicFilter('all');
-                              }}
-                              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-                            >
-                              去「全部动态」发现值得关注的成员
-                            </button>
-                          </div>
+                    ) : feedScope === 'favorites' ? (
+                      <div className="py-12 px-6 text-center space-y-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 inline-flex items-center justify-center mx-auto">
+                          {favoritesSubFilter === 'likes' ? (
+                            <Heart className="w-5 h-5 text-rose-600" />
+                          ) : (
+                            <Bookmark className="w-5 h-5" />
+                          )}
                         </div>
-                      ) : (
-                        <EmptyStateCard
-                          description="该频道下暂无内容，欢迎发起分享讨论、主题活动或项目共创。"
-                          action={
-                            <button
-                              type="button"
-                              onClick={() => openComposer(resolveComposerMode())}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>立即发帖</span>
-                            </button>
-                          }
-                        />
-                      )
+                        <div className="space-y-1">
+                          <p className="text-sm font-bold text-slate-900">
+                            {favoritesSubFilter === 'bookmarks'
+                              ? '暂无收藏动态'
+                              : favoritesSubFilter === 'likes'
+                                ? '暂无点赞动态'
+                                : '暂无收藏或点赞的动态'}
+                          </p>
+                          <p className="text-xs text-slate-500 max-w-md mx-auto">
+                            点击任意动态底部的「收藏」或「赞同」，即可将值得回看的项目共创、主题活动与实战复盘汇聚在这里。
+                          </p>
+                        </div>
+                      </div>
                     ) : (
-                      communityFeedPosts.map((post) => {
-                        const typeInfo = POST_TYPE_META[post.type] || POST_TYPE_META.discussion;
-                        const linkedProj = post.linkedProjectId
-                          ? projectMap.get(post.linkedProjectId)
-                          : undefined;
-                        const linkedAgent = post.linkedAgentId
-                          ? agentMap.get(post.linkedAgentId)
-                          : undefined;
-                        const linkedSkill = post.linkedSkillId
-                          ? skillMap.get(post.linkedSkillId)
-                          : undefined;
-                        const isCommentsOpen = Boolean(expandedComments[post.id]);
-                        const projInquiries = linkedProj
-                          ? projectInquiryLog[linkedProj.id] || []
-                          : [];
-                        const authorFollowKey = getPostAuthorFollowKey(post);
-                        const isSelfAuthor =
-                          post.authorEntityType !== 'agent' && isCurrentUserName(post.authorName);
-                        const isAuthorFollowed = followedSet.has(authorFollowKey);
-                        const postZone =
-                          post.zoneId !== activeCommunity.id ? zoneMap.get(post.zoneId) : undefined;
+                      <EmptyStateCard
+                        description="暂无符合条件的社区动态，欢迎发起分享讨论、主题活动或项目共创。"
+                        action={
+                          <button
+                            type="button"
+                            onClick={() => openComposer(resolveComposerMode())}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>立即发帖</span>
+                          </button>
+                        }
+                      />
+                    )
+                  ) : (
+                    communityFeedPosts.map((post) => {
+                      const typeInfo = POST_TYPE_META[post.type] || POST_TYPE_META.discussion;
+                      const linkedProj = post.linkedProjectId
+                        ? projectMap.get(post.linkedProjectId)
+                        : undefined;
+                      const linkedEv = post.linkedEventId
+                        ? eventMap.get(post.linkedEventId)
+                        : undefined;
+                      const linkedAgent = post.linkedAgentId
+                        ? agentMap.get(post.linkedAgentId)
+                        : undefined;
+                      const linkedSkill = post.linkedSkillId
+                        ? skillMap.get(post.linkedSkillId)
+                        : undefined;
+                      const isCuratedInMarket = Boolean(
+                        linkedProj?.featuredInMarket || linkedEv?.featuredInMarket,
+                      );
+                      const isCommentsOpen = Boolean(expandedComments[post.id]);
+                      const activeReplyTarget = replyTargets[post.id] || null;
+                      const projInquiries = linkedProj
+                        ? projectInquiryLog[linkedProj.id] || []
+                        : [];
+                      const authorFollowKey = getPostAuthorFollowKey(post);
+                      const isSelfAuthor =
+                        post.authorEntityType !== 'agent' && isCurrentUserName(post.authorName);
+                      const isAuthorFollowed = followedSet.has(authorFollowKey);
+                      const isHighlighted = highlightedPostId === post.id;
 
                         return (
                           <article
                             key={post.id}
-                            className={`py-5 space-y-3 transition-colors ${
-                              post.pinned ? 'bg-amber-50/20 -mx-2 px-2 rounded-lg' : ''
+                            id={`community-post-${post.id}`}
+                            className={`py-5 space-y-3 transition-all ${
+                              isHighlighted
+                                ? 'bg-blue-50/45 -mx-2 px-2 rounded-lg ring-1 ring-blue-300'
+                                : post.pinned
+                                  ? 'bg-amber-50/20 -mx-2 px-2 rounded-lg'
+                                  : ''
                             }`}
                           >
                             {/* Author Header + Social Follow + Principal Pin Control */}
@@ -1429,10 +1260,13 @@ export function CommunityDiscoverView({
                                         <span className="font-semibold text-slate-600">
                                           {typeInfo.label}
                                         </span>
-                                        {postZone && (
+                                        {isCuratedInMarket && (
                                           <>
                                             <span className="text-slate-300" aria-hidden="true">·</span>
-                                            <span className="text-slate-500">来自 {postZone.name}</span>
+                                            <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-700">
+                                              <Store className="w-2.5 h-2.5" />
+                                              <span>已上架市场</span>
+                                            </span>
                                           </>
                                         )}
                                         <span className="text-slate-300" aria-hidden="true">·</span>
@@ -1441,12 +1275,12 @@ export function CommunityDiscoverView({
                                     </div>
                                   </div>
 
-                                  <div className="flex items-center gap-1.5 shrink-0">
+                                  <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                                     {!isSelfAuthor && (
                                       <button
                                         type="button"
                                         onClick={() => onToggleFollowEntity(authorFollowKey)}
-                                        title={isAuthorFollowed ? '点击取消关注' : '关注此成员/AGN'}
+                                        title={isAuthorFollowed ? '点击取消关注' : '关注此成员/Agent'}
                                         className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                                           isAuthorFollowed
                                             ? 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
@@ -1467,31 +1301,77 @@ export function CommunityDiscoverView({
                                       </button>
                                     )}
 
-                                    {canManagePin && post.zoneId === activeCommunity.id && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          onTogglePinPost(post.id, activeCommunity.principalName)
-                                        }
-                                        title={post.pinned ? '取消社区置顶' : '作为社区主理置顶此帖'}
-                                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                                          post.pinned
-                                            ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                            : 'border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                                        }`}
-                                      >
-                                        {post.pinned ? (
-                                          <>
-                                            <PinOff className="w-3 h-3" />
-                                            <span>取消置顶</span>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Pin className="w-3 h-3" />
-                                            <span>置顶</span>
-                                          </>
+                                    {canManagePrincipal && post.zoneId === activeCommunity.id && (
+                                      <>
+                                        {linkedProj && onToggleFeatureProject && (
+                                          <button
+                                            type="button"
+                                            onClick={() => onToggleFeatureProject(linkedProj.id)}
+                                            title={
+                                              linkedProj.featuredInMarket
+                                                ? '点击从本社区服务市场下架 · 共创项目'
+                                                : '审核通过并上架到本社区服务市场 · 共创项目'
+                                            }
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                                              linkedProj.featuredInMarket
+                                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:bg-indigo-50/40'
+                                            }`}
+                                          >
+                                            <Store className="w-3 h-3" />
+                                            <span>
+                                              {linkedProj.featuredInMarket ? '已上架市场' : '审核上架'}
+                                            </span>
+                                          </button>
                                         )}
-                                      </button>
+
+                                        {linkedEv && onToggleFeatureEvent && (
+                                          <button
+                                            type="button"
+                                            onClick={() => onToggleFeatureEvent(linkedEv.id)}
+                                            title={
+                                              linkedEv.featuredInMarket
+                                                ? '点击从本社区服务市场下架 · 主题活动'
+                                                : '审核通过并上架到本社区服务市场 · 主题活动'
+                                            }
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                                              linkedEv.featuredInMarket
+                                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:bg-indigo-50/40'
+                                            }`}
+                                          >
+                                            <Store className="w-3 h-3" />
+                                            <span>
+                                              {linkedEv.featuredInMarket ? '已上架市场' : '审核上架'}
+                                            </span>
+                                          </button>
+                                        )}
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            onTogglePinPost(post.id, activeCommunity.principalName)
+                                          }
+                                          title={post.pinned ? '取消社区置顶' : '作为社区主理置顶此帖'}
+                                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                                            post.pinned
+                                              ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                              : 'border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+                                          }`}
+                                        >
+                                          {post.pinned ? (
+                                            <>
+                                              <PinOff className="w-3 h-3" />
+                                              <span>取消置顶</span>
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Pin className="w-3 h-3" />
+                                              <span>置顶</span>
+                                            </>
+                                          )}
+                                        </button>
+                                      </>
                                     )}
                                   </div>
                                 </div>
@@ -1569,6 +1449,16 @@ export function CommunityDiscoverView({
                                   </div>
 
                                   <div className="flex items-center gap-2 shrink-0">
+                                    {linkedProj.featuredInMarket && onJumpToMarketProjects && (
+                                      <button
+                                        type="button"
+                                        onClick={onJumpToMarketProjects}
+                                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 cursor-pointer whitespace-nowrap"
+                                      >
+                                        <span>市场详情</span>
+                                        <ArrowUpRight className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
                                     {(linkedProj.direction === 'published_by_me' ||
                                       linkedProj.status === 'claimed') && (
                                       <button
@@ -1731,22 +1621,17 @@ export function CommunityDiscoverView({
                               })()}
 
                             {/* Embedded Themed Event Card when post links a community event */}
-                            {post.linkedEventId &&
-                              (() => {
-                                const linkedEv = eventMap.get(post.linkedEventId);
-                                if (!linkedEv) return null;
-                                return (
-                                  <CommunityEventInlineCard
-                                    event={linkedEv}
-                                    onToggleRegisterEvent={(eventId) =>
-                                      onToggleRegisterEvent?.(eventId)
-                                    }
-                                    onJumpToEventsTab={() => setFeedScope('events')}
-                                  />
-                                );
-                              })()}
+                            {linkedEv && (
+                              <CommunityEventInlineCard
+                                event={linkedEv}
+                                onToggleRegisterEvent={(eventId) =>
+                                  onToggleRegisterEvent?.(eventId)
+                                }
+                                onJumpToMarketEvents={onJumpToMarketEvents}
+                              />
+                            )}
 
-                            {/* Feed Action Footer: Like & Toggle Comments */}
+                            {/* Feed Action Footer: Like, Comments & Bookmark */}
                             <div className="pt-2.5 border-t border-slate-100 flex items-center gap-5 text-xs">
                               <button
                                 type="button"
@@ -1780,6 +1665,28 @@ export function CommunityDiscoverView({
                                   讨论 {post.comments.length}
                                 </span>
                               </button>
+
+                              {onToggleBookmarkPost && (
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleBookmarkPost(post.id)}
+                                  className={`inline-flex items-center gap-1.5 font-medium cursor-pointer transition-colors ${
+                                    post.bookmarkedByMe
+                                      ? 'text-amber-600'
+                                      : 'text-slate-500 hover:text-slate-900'
+                                  }`}
+                                >
+                                  <Bookmark
+                                    className={`w-3.5 h-3.5 ${
+                                      post.bookmarkedByMe ? 'fill-amber-500' : ''
+                                    }`}
+                                  />
+                                  <span className="font-mono tabular-nums">
+                                    {post.bookmarkedByMe ? '已收藏' : '收藏'}{' '}
+                                    {post.bookmarks ?? 0}
+                                  </span>
+                                </button>
+                              )}
                             </div>
 
                             {/* Expandable Inline Comments Thread */}
@@ -1816,14 +1723,57 @@ export function CommunityDiscoverView({
                                                 {displayEntityName(cmt.authorName)}
                                               </span>
                                             )}
-                                            <span className="text-slate-400">{cmt.timestamp}</span>
+                                            <div className="flex items-center gap-2.5 shrink-0">
+                                              <span className="text-slate-400 font-mono tabular-nums">
+                                                {cmt.timestamp}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setReplyTargets((prev) => ({
+                                                    ...prev,
+                                                    [post.id]: {
+                                                      commentId: cmt.id,
+                                                      authorName: displayEntityName(cmt.authorName)
+                                                        .replace(/（我）$/, '')
+                                                        .trim(),
+                                                    },
+                                                  }))
+                                                }
+                                                className="inline-flex items-center gap-0.5 text-slate-400 hover:text-blue-700 font-medium cursor-pointer transition-colors"
+                                              >
+                                                <Reply className="w-3 h-3" />
+                                                <span>回复</span>
+                                              </button>
+                                            </div>
                                           </div>
                                           <p className="text-slate-700 leading-relaxed">
+                                            {cmt.replyToAuthorName && (
+                                              <span className="text-blue-700 font-semibold mr-1">
+                                                @{displayEntityName(cmt.replyToAuthorName)}
+                                              </span>
+                                            )}
                                             {cmt.content}
                                           </p>
                                         </div>
                                       );
                                     })}
+                                  </div>
+                                )}
+
+                                {activeReplyTarget && (
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-blue-700 bg-blue-50/70 border border-blue-200/70 rounded-md px-2.5 py-1">
+                                    <span>正在回复 @{activeReplyTarget.authorName}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setReplyTargets((prev) => ({ ...prev, [post.id]: null }))
+                                      }
+                                      className="text-blue-500 hover:text-blue-800 cursor-pointer"
+                                      aria-label="取消回复目标"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
                                   </div>
                                 )}
 
@@ -1840,7 +1790,11 @@ export function CommunityDiscoverView({
                                         [post.id]: e.target.value,
                                       }))
                                     }
-                                    placeholder="写下你的观点、补充信息或咨询留言..."
+                                    placeholder={
+                                      activeReplyTarget
+                                        ? `回复 @${activeReplyTarget.authorName}...`
+                                        : '写下你的观点、补充信息或咨询留言...'
+                                    }
                                     className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                                   />
                                   <button
@@ -1855,12 +1809,9 @@ export function CommunityDiscoverView({
                             )}
                           </article>
                         );
-                      })
-                    )}
-                  </div>
-                    </>
+                    })
                   )}
-                </>
+                </div>
               )}
             </div>
 
@@ -1930,13 +1881,19 @@ export function CommunityDiscoverView({
                       主理：<strong className="text-slate-900">{activeCommunity.principalName}</strong>
                     </span>
                   </div>
-                  {activeCommunity.isCurrentUserPrincipal && (
+                  {canManagePrincipal && (
                     <span className="text-amber-700 font-semibold text-[11px] shrink-0">
-                      可置顶管理
+                      可置顶 · 筛选市场
                     </span>
                   )}
                 </div>
               </section>
+
+              {/* Right-Rail Compact Principal-Pinned Carousel */}
+              <PinnedPostsCarousel
+                pinnedPosts={pinnedPosts}
+                onFocusPost={(postId) => handleFocusPost(postId, false)}
+              />
 
               {/* Invariant Activity Leaderboard: Active Members & Trending Feed */}
               <section className="pt-5 space-y-3">
@@ -2247,14 +2204,14 @@ export function CommunityDiscoverView({
           <>
             <span className="text-[11px] text-slate-500">
               {composerMode === 'project'
-                ? '发布后自动进入「项目共创」并同步建立项目群聊'
+                ? '发布后进入社区动态流并同步建群，经主理筛选后可收录至「服务市场 → 共创项目」'
                 : composerMode === 'event'
-                  ? '发布后自动上架「主题活动」并同步至社区动态，开放报名与凭证核验'
+                  ? '发布后进入社区动态流开放报名，经主理筛选后可收录至「服务市场 → 主题活动」'
                   : composerMode === 'skill_share'
                     ? '发布后自动同步上架至本社区「服务市场 → Skills / MCP」'
                     : composerMode === 'agn_recommend' && selectedPublishAgentId
                       ? '发布后关联 Agent 将自动同步至本社区「服务市场 → 专家 Agent」'
-                      : '发布后支持社区成员与专家节点评论交流'}
+                      : '发布后支持社区成员点赞、收藏与评论交流'}
             </span>
             <div className="flex items-center gap-2 shrink-0">
               <button
@@ -2305,7 +2262,7 @@ export function CommunityDiscoverView({
                     type="button"
                     onClick={() => {
                       setComposerMode(tab.id);
-                      if (tab.id === 'announcement' && canManagePin) {
+                      if (tab.id === 'announcement' && canManagePrincipal) {
                         setComposerPin(true);
                       }
                     }}
@@ -2659,7 +2616,7 @@ export function CommunityDiscoverView({
               {composerMode !== 'project' &&
                 composerMode !== 'event' &&
                 composerMode !== 'skill_share' &&
-                canManagePin && (
+                canManagePrincipal && (
                 <label className="flex items-center gap-2 pt-0.5 text-xs text-amber-900 bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2 cursor-pointer select-none">
                   <input
                     type="checkbox"
