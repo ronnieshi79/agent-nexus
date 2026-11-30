@@ -17,7 +17,6 @@ import {
   MessageCircle,
   MessageSquare,
   Pin,
-  PinOff,
   Plus,
   Reply,
   Rocket,
@@ -42,6 +41,7 @@ import {
   type MyCommentsFilter,
 } from '../community/MyCommentsPanel';
 import { PinnedPostsCarousel } from '../community/PinnedPostsCarousel';
+import { PostAdminMenu } from '../community/PostAdminMenu';
 import {
   AgentIdentityName,
   AgentMark,
@@ -852,8 +852,8 @@ export function CommunityDiscoverView({
   return (
     <div
       className={`${
-        embeddedMode ? 'flex-1 min-w-0' : ''
-      } h-full flex min-h-0 bg-white relative @container/shell`}
+        embeddedMode ? 'flex-1 min-w-0' : 'bg-[#F6F7F9]'
+      } h-full flex min-h-0 relative @container/shell`}
     >
       {/* FAR-LEFT FULL-HEIGHT PRIMARY NAVIGATION RAIL: Core Feed Scopes Only */}
       {!embeddedMode && (
@@ -873,7 +873,7 @@ export function CommunityDiscoverView({
                   count={item.count}
                   icon={
                     <Icon
-                      className={`w-3.5 h-3.5 shrink-0 ${
+                      className={`w-4 h-4 shrink-0 ${
                         active ? 'text-slate-900' : 'text-slate-400'
                       }`}
                     />
@@ -889,7 +889,7 @@ export function CommunityDiscoverView({
       {/* RIGHT MAIN WORKSPACE COLUMN: Weibo-style Flush Top Alignment (Composer -> Category Tabs + Search -> Feed | Right Rail) */}
       <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 @container/view">
       {/* Scrollable Community Workspace (Center Feed + Right Community Rail) */}
-      <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto clean-scroll py-4 pr-0.5">
         <div className="w-full">
           {/* Compact Horizontal Scope Strip (< @[760px]/shell and standalone) */}
           {hasAccess && !embeddedMode && (
@@ -920,7 +920,7 @@ export function CommunityDiscoverView({
           )}
 
           {/* CENTER FEED + RIGHT COMMUNITY OVERVIEW/RANKING RAIL (Flush Top-Aligned) */}
-          <div className="flex flex-col @[740px]:flex-row gap-5 @[880px]:gap-6 items-start">
+          <div className="flex flex-col @[740px]:flex-row gap-4 @[880px]:gap-5 items-start">
             {/* MAIN COMMUNITY FEED STREAM */}
             <div className="flex-1 min-w-0 w-full space-y-3.5">
               {/* Top Inline Weibo-Style Composer */}
@@ -933,100 +933,104 @@ export function CommunityDiscoverView({
                 />
               )}
 
-              {/* Horizontal Category Tabs + Right-Aligned Compact Search (Option A) */}
-              {hasAccess && (
-                <CommunityFeedTabBar
-                  ariaLabel={
-                    feedScope === 'favorites'
-                      ? '收藏点赞筛选'
-                      : feedScope === 'comments'
-                        ? '评论互动筛选'
-                        : '内容分类筛选'
-                  }
-                  tabs={
-                    feedScope === 'favorites'
-                      ? [
-                          { id: 'all', label: '全部', count: favoritesPostsCount },
-                          { id: 'bookmarks', label: '我的收藏', count: bookmarkedPostsCount },
-                          { id: 'likes', label: '我的点赞', count: likedPostsCount },
-                        ]
-                      : feedScope === 'comments'
-                        ? [
-                            { id: 'all', label: '全部互动', count: myCommentInteractions.length },
-                            { id: 'replies_to_me', label: '收到回复', count: repliesToMeCount },
-                            { id: 'sent_by_me', label: '我发出的', count: sentCommentsCount },
-                          ]
-                        : [
-                            { id: 'all', label: '全部' },
-                            { id: 'discussion', label: '讨论' },
-                            { id: 'project', label: '项目' },
-                            { id: 'event', label: '活动' },
-                            { id: 'skill_share', label: 'Skill' },
-                            { id: 'agn_recommend', label: 'Agent' },
-                            { id: 'announcement', label: '公告' },
-                          ]
-                  }
-                  activeTabId={
-                    feedScope === 'favorites'
-                      ? favoritesSubFilter
-                      : feedScope === 'comments'
-                        ? commentsSubFilter
-                        : topicFilter
-                  }
-                  onSelectTab={(id) => {
-                    if (feedScope === 'favorites') {
-                      setFavoritesSubFilter(id as 'all' | 'bookmarks' | 'likes');
-                    } else if (feedScope === 'comments') {
-                      setCommentsSubFilter(id as MyCommentsFilter);
-                    } else {
-                      setTopicFilter(id as 'all' | CommunityPostType);
+              {/* Pure-White Floating Feed Surface Card */}
+              <div className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+                {/* Horizontal Category Tabs + Right-Aligned Compact Search (Option A) */}
+                {hasAccess && (
+                  <CommunityFeedTabBar
+                    ariaLabel={
+                      feedScope === 'favorites'
+                        ? '收藏点赞筛选'
+                        : feedScope === 'comments'
+                          ? '评论互动筛选'
+                          : '内容分类筛选'
                     }
-                  }}
-                  searchValue={searchKeyword}
-                  onSearchChange={setSearchKeyword}
-                  searchPlaceholder={
-                    feedScope === 'comments' ? '搜索评论或原帖...' : '搜索社区动态...'
-                  }
-                />
-              )}
+                    tabs={
+                      feedScope === 'favorites'
+                        ? [
+                            { id: 'all', label: '全部', count: favoritesPostsCount },
+                            { id: 'bookmarks', label: '我的收藏', count: bookmarkedPostsCount },
+                            { id: 'likes', label: '我的点赞', count: likedPostsCount },
+                          ]
+                        : feedScope === 'comments'
+                          ? [
+                              { id: 'all', label: '全部互动', count: myCommentInteractions.length },
+                              { id: 'replies_to_me', label: '收到回复', count: repliesToMeCount },
+                              { id: 'sent_by_me', label: '我发出的', count: sentCommentsCount },
+                            ]
+                          : [
+                              { id: 'all', label: '全部' },
+                              { id: 'discussion', label: '讨论' },
+                              { id: 'project', label: '项目' },
+                              { id: 'event', label: '活动' },
+                              { id: 'skill_share', label: 'Skill' },
+                              { id: 'agn_recommend', label: 'Agent' },
+                              { id: 'announcement', label: '公告' },
+                            ]
+                    }
+                    activeTabId={
+                      feedScope === 'favorites'
+                        ? favoritesSubFilter
+                        : feedScope === 'comments'
+                          ? commentsSubFilter
+                          : topicFilter
+                    }
+                    onSelectTab={(id) => {
+                      if (feedScope === 'favorites') {
+                        setFavoritesSubFilter(id as 'all' | 'bookmarks' | 'likes');
+                      } else if (feedScope === 'comments') {
+                        setCommentsSubFilter(id as MyCommentsFilter);
+                      } else {
+                        setTopicFilter(id as 'all' | CommunityPostType);
+                      }
+                    }}
+                    searchValue={searchKeyword}
+                    onSearchChange={setSearchKeyword}
+                    searchPlaceholder={
+                      feedScope === 'comments' ? '搜索评论或原帖...' : '搜索社区动态...'
+                    }
+                  />
+                )}
 
-              {!hasAccess ? (
-                /* Private Community Access Gate */
-                <div className="border-y border-slate-200/80 py-10 px-6 text-center space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 inline-flex items-center justify-center mx-auto">
-                    <Lock className="w-5 h-5" />
+                {!hasAccess ? (
+                  /* Private Community Access Gate */
+                  <div className="py-12 px-6 text-center space-y-3">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 inline-flex items-center justify-center mx-auto">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      「{activeCommunity.name}」为认证私有社区
+                    </h2>
+                    <p className="text-[13px] text-slate-500 max-w-md mx-auto leading-relaxed">
+                      {activeCommunity.tagline}。加入社区后即可浏览分享讨论、社区公告，并直接咨询项目招募与 AGN 推荐服务。
+                    </p>
+                    <div className="pt-1 flex items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onToggleJoinZone(activeCommunity.id)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-medium text-white cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>加入「{activeCommunity.name}」私有社区</span>
+                      </button>
+                    </div>
                   </div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    「{activeCommunity.name}」为认证私有社区
-                  </h2>
-                  <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                    {activeCommunity.tagline}。加入社区后即可浏览分享讨论、社区公告，并直接咨询项目招募与 AGN 推荐服务。
-                  </p>
-                  <div className="pt-1 flex items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onToggleJoinZone(activeCommunity.id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>加入「{activeCommunity.name}」私有社区</span>
-                    </button>
+                ) : feedScope === 'comments' ? (
+                  /* Dedicated Perspective View for 「我的评论」: comments, incoming replies & quick inline interaction */
+                  <div className="px-5 py-2">
+                    <MyCommentsPanel
+                      communityName={activeCommunity.name}
+                      zonePosts={zonePosts}
+                      allAgents={allAgents}
+                      filter={commentsSubFilter}
+                      searchKeyword={searchKeyword}
+                      onAddPostComment={onAddPostComment}
+                      onJumpToPost={(postId) => handleFocusPost(postId, true)}
+                    />
                   </div>
-                </div>
-              ) : feedScope === 'comments' ? (
-                /* Dedicated Perspective View for 「我的评论」: comments, incoming replies & quick inline interaction */
-                <MyCommentsPanel
-                  communityName={activeCommunity.name}
-                  zonePosts={zonePosts}
-                  allAgents={allAgents}
-                  filter={commentsSubFilter}
-                  searchKeyword={searchKeyword}
-                  onAddPostComment={onAddPostComment}
-                  onJumpToPost={(postId) => handleFocusPost(postId, true)}
-                />
-              ) : (
-                /* Unified Chronological Timeline Feed across all / following / mine / favorites */
-                <div className="divide-y divide-slate-200/80 border-b border-slate-200/80 -mt-1">
+                ) : (
+                  /* Unified Chronological Timeline Feed across all / following / mine / favorites */
+                  <div className="divide-y divide-slate-100">
                   {communityFeedPosts.length === 0 ? (
                     feedScope === 'following' ? (
                       <div className="py-12 px-6 text-center space-y-3.5">
@@ -1136,15 +1140,15 @@ export function CommunityDiscoverView({
                           <article
                             key={post.id}
                             id={`community-post-${post.id}`}
-                            className={`py-5 space-y-3 transition-all ${
+                            className={`px-5 py-5 space-y-3 transition-colors ${
                               isHighlighted
-                                ? 'bg-blue-50/45 -mx-2 px-2 rounded-lg ring-1 ring-blue-300'
+                                ? 'bg-blue-50/40'
                                 : post.pinned
-                                  ? 'bg-amber-50/20 -mx-2 px-2 rounded-lg'
-                                  : ''
+                                  ? 'bg-slate-50/45'
+                                  : 'bg-white'
                             }`}
                           >
-                            {/* Author Header + Social Follow + Principal Pin Control */}
+                            {/* Author Header + Clean Follow + Principal Overflow Menu */}
                             {(() => {
                               const isAgentAuthor = post.authorEntityType === 'agent';
                               const authorAgent = isAgentAuthor
@@ -1156,9 +1160,13 @@ export function CommunityDiscoverView({
                                         displayEntityName(post.authorName),
                                   )
                                 : undefined;
+                              const showMarketToggle = Boolean(
+                                (linkedProj && onToggleFeatureProject) ||
+                                  (linkedEv && onToggleFeatureEvent),
+                              );
                               return (
                                 <div className="flex items-start justify-between gap-3">
-                                  <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="flex items-center gap-3 min-w-0">
                                     <EntityAvatar
                                       kind={isAgentAuthor ? 'agent' : 'human'}
                                       code={post.authorCode}
@@ -1166,10 +1174,10 @@ export function CommunityDiscoverView({
                                       size="md"
                                     />
                                     <div className="min-w-0">
-                                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+                                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px]">
                                         {isAgentAuthor ? (
                                           <>
-                                            <span className="font-bold text-slate-900">
+                                            <span className="font-semibold text-slate-900">
                                               {displayEntityName(post.authorName)}
                                             </span>
                                             <AgentMark
@@ -1177,17 +1185,17 @@ export function CommunityDiscoverView({
                                             />
                                           </>
                                         ) : (
-                                          <span className="font-bold text-slate-900">
+                                          <span className="font-semibold text-slate-900">
                                             {displayEntityName(post.authorName)}
                                           </span>
                                         )}
-                                        <span className="text-slate-400">
+                                        <span className="text-xs text-slate-400 font-normal">
                                           {isAgentAuthor && post.authorOwnerName
-                                            ? `主理人：${post.authorOwnerName} · ${post.authorRole}`
+                                            ? `主理：${post.authorOwnerName} · ${post.authorRole}`
                                             : post.authorRole}
                                         </span>
                                       </div>
-                                      <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                                      <div className="text-xs text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 font-normal">
                                         {post.pinned && (
                                           <>
                                             <span
@@ -1196,52 +1204,54 @@ export function CommunityDiscoverView({
                                                   ? `由社区主理 ${post.pinnedBy} 置顶`
                                                   : '社区主理置顶'
                                               }
-                                              className="inline-flex items-center gap-0.5 font-semibold text-amber-700"
+                                              className="inline-flex items-center gap-0.5 font-medium text-amber-600"
                                             >
                                               <Pin className="w-2.5 h-2.5" />
-                                              <span>主理置顶</span>
+                                              <span>置顶</span>
                                             </span>
                                             <span className="text-slate-300" aria-hidden="true">·</span>
                                           </>
                                         )}
-                                        <span className="font-semibold text-slate-600">
+                                        <span className="text-slate-500">
                                           {typeInfo.label}
                                         </span>
                                         {isCuratedInMarket && (
                                           <>
                                             <span className="text-slate-300" aria-hidden="true">·</span>
-                                            <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-700">
-                                              <Store className="w-2.5 h-2.5" />
+                                            <span className="inline-flex items-center gap-0.5 text-slate-500">
+                                              <Store className="w-2.5 h-2.5 text-slate-400" />
                                               <span>已上架市场</span>
                                             </span>
                                           </>
                                         )}
                                         <span className="text-slate-300" aria-hidden="true">·</span>
-                                        <span>{post.createdAt}</span>
+                                        <span className="font-mono tabular-nums text-[11px]">
+                                          {post.createdAt}
+                                        </span>
                                       </div>
                                     </div>
                                   </div>
 
-                                  <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                                  <div className="flex items-center justify-end gap-1 shrink-0">
                                     {!isSelfAuthor && (
                                       <button
                                         type="button"
                                         onClick={() => onToggleFollowEntity(authorFollowKey)}
                                         title={isAuthorFollowed ? '点击取消关注' : '关注此成员/Agent'}
-                                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                        className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                                           isAuthorFollowed
-                                            ? 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-                                            : 'border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100'
+                                            ? 'bg-slate-100 text-slate-500 hover:bg-slate-200/70'
+                                            : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                                         }`}
                                       >
                                         {isAuthorFollowed ? (
                                           <>
-                                            <UserCheck className="w-3 h-3 text-emerald-600" />
+                                            <UserCheck className="w-3 h-3 text-slate-400" />
                                             <span>已关注</span>
                                           </>
                                         ) : (
                                           <>
-                                            <UserPlus className="w-3 h-3" />
+                                            <UserPlus className="w-3 h-3 text-slate-400" />
                                             <span>关注</span>
                                           </>
                                         )}
@@ -1249,76 +1259,21 @@ export function CommunityDiscoverView({
                                     )}
 
                                     {canManagePrincipal && post.zoneId === activeCommunity.id && (
-                                      <>
-                                        {linkedProj && onToggleFeatureProject && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onToggleFeatureProject(linkedProj.id)}
-                                            title={
-                                              linkedProj.featuredInMarket
-                                                ? '点击从本社区服务市场下架 · 共创项目'
-                                                : '审核通过并上架到本社区服务市场 · 共创项目'
-                                            }
-                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                                              linkedProj.featuredInMarket
-                                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                                                : 'border-slate-200 bg-white text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:bg-indigo-50/40'
-                                            }`}
-                                          >
-                                            <Store className="w-3 h-3" />
-                                            <span>
-                                              {linkedProj.featuredInMarket ? '已上架市场' : '审核上架'}
-                                            </span>
-                                          </button>
-                                        )}
-
-                                        {linkedEv && onToggleFeatureEvent && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onToggleFeatureEvent(linkedEv.id)}
-                                            title={
-                                              linkedEv.featuredInMarket
-                                                ? '点击从本社区服务市场下架 · 主题活动'
-                                                : '审核通过并上架到本社区服务市场 · 主题活动'
-                                            }
-                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                                              linkedEv.featuredInMarket
-                                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                                                : 'border-slate-200 bg-white text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:bg-indigo-50/40'
-                                            }`}
-                                          >
-                                            <Store className="w-3 h-3" />
-                                            <span>
-                                              {linkedEv.featuredInMarket ? '已上架市场' : '审核上架'}
-                                            </span>
-                                          </button>
-                                        )}
-
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            onTogglePinPost(post.id, activeCommunity.principalName)
-                                          }
-                                          title={post.pinned ? '取消社区置顶' : '作为社区主理置顶此帖'}
-                                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                                            post.pinned
-                                              ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                              : 'border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                                          }`}
-                                        >
-                                          {post.pinned ? (
-                                            <>
-                                              <PinOff className="w-3 h-3" />
-                                              <span>取消置顶</span>
-                                            </>
-                                          ) : (
-                                            <>
-                                              <Pin className="w-3 h-3" />
-                                              <span>置顶</span>
-                                            </>
-                                          )}
-                                        </button>
-                                      </>
+                                      <PostAdminMenu
+                                        pinned={post.pinned}
+                                        onTogglePin={() =>
+                                          onTogglePinPost(post.id, activeCommunity.principalName)
+                                        }
+                                        showMarketToggle={showMarketToggle}
+                                        featuredInMarket={isCuratedInMarket}
+                                        onToggleMarket={
+                                          linkedProj && onToggleFeatureProject
+                                            ? () => onToggleFeatureProject(linkedProj.id)
+                                            : linkedEv && onToggleFeatureEvent
+                                              ? () => onToggleFeatureEvent(linkedEv.id)
+                                              : undefined
+                                        }
+                                      />
                                     )}
                                   </div>
                                 </div>
@@ -1327,14 +1282,14 @@ export function CommunityDiscoverView({
 
                             {/* Post Title & Natural Conversational Body */}
                             <div>
-                              <h3 className="text-sm font-bold text-slate-900 leading-snug">
+                              <h3 className="text-[15px] font-semibold text-slate-950 leading-snug tracking-[-0.01em]">
                                 {post.title}
                               </h3>
-                              <p className="text-xs text-slate-700 mt-1.5 leading-relaxed whitespace-pre-wrap">
+                              <p className="text-[13.5px] text-slate-700 mt-1.5 leading-[1.7] whitespace-pre-wrap">
                                 {post.content}
                               </p>
                               {post.tags.length > 0 && (
-                                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-400">
+                                <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
                                   {post.tags.map((tag) => (
                                     <span key={tag}>#{tag}</span>
                                   ))}
@@ -1759,26 +1714,27 @@ export function CommunityDiscoverView({
                     })
                   )}
                 </div>
-              )}
+                )}
+              </div>
             </div>
 
-            {/* COLUMN 3 (RIGHT): Flush Antigravity Split Rail — Community Profile & Activity Leaderboard */}
-            <aside className="w-full @[740px]:w-[252px] @[880px]:w-[272px] shrink-0 @[740px]:border-l @[740px]:border-slate-200/80 @[740px]:pl-5 divide-y divide-slate-200/80 @[740px]:sticky @[740px]:top-4">
+            {/* COLUMN 3 (RIGHT): Pure-White Floating Cards — Community Profile, Pinned Carousel & Activity Leaderboard */}
+            <aside className="w-full @[740px]:w-[256px] @[880px]:w-[276px] shrink-0 space-y-3.5 @[740px]:sticky @[740px]:top-4">
               {/* Community Overview & Activity Snapshot */}
-              <section className="pb-5 space-y-3">
+              <section className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-8 h-8 rounded-lg text-xs font-bold text-white inline-flex items-center justify-center shrink-0"
+                      className="w-8 h-8 rounded-lg text-xs font-semibold text-white inline-flex items-center justify-center shrink-0"
                       style={{ backgroundColor: activeCommunity.accentColor }}
                     >
                       {activeCommunity.shortCode}
                     </span>
                     <div className="min-w-0">
-                      <h2 className="text-sm font-bold text-slate-900 truncate">
+                      <h2 className="text-[14px] font-semibold text-slate-950 truncate">
                         {activeCommunity.name}
                       </h2>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                      <div className="text-xs text-slate-400 flex items-center gap-1.5">
                         <span>{activeCommunity.typeLabel}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono tabular-nums inline-flex items-center gap-1">
@@ -1794,43 +1750,43 @@ export function CommunityDiscoverView({
                   {activeCommunity.tagline}
                 </p>
 
-                <div className="text-[11px] text-slate-500">
-                  聚焦方向：{activeCommunity.focusDomains.join(' · ')}
+                <div className="text-[11px] text-slate-400">
+                  {activeCommunity.focusDomains.join(' · ')}
                 </div>
 
                 {/* Compact Hairline-Divided Community Activity Strip */}
-                <div className="grid grid-cols-3 divide-x divide-slate-200/80 pt-2.5 border-t border-slate-200/70 text-center">
+                <div className="grid grid-cols-3 divide-x divide-slate-100 pt-3 border-t border-slate-100 text-center">
                   <div className="px-1">
-                    <div className="text-xs font-bold font-mono tabular-nums text-slate-900">
+                    <div className="text-[14px] font-semibold font-mono tabular-nums text-slate-900">
                       {zonePosts.length}
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">社区动态</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">动态</div>
                   </div>
                   <div className="px-1">
-                    <div className="text-xs font-bold font-mono tabular-nums text-slate-900">
+                    <div className="text-[14px] font-semibold font-mono tabular-nums text-slate-900">
                       {communityOpenProjects.length}
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">项目共创</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">项目</div>
                   </div>
                   <div className="px-1">
-                    <div className="text-xs font-bold font-mono tabular-nums text-slate-900">
+                    <div className="text-[14px] font-semibold font-mono tabular-nums text-slate-900">
                       {zoneMarketServiceCount}
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">沉淀服务</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">服务</div>
                   </div>
                 </div>
 
                 {/* Community Principal */}
-                <div className="pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">
-                  <div className="flex items-center gap-1.5 min-w-0 text-slate-600">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-1.5 min-w-0 text-slate-500">
+                    <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span className="truncate">
-                      主理：<strong className="text-slate-900">{activeCommunity.principalName}</strong>
+                      主理 <span className="text-slate-900 font-medium">{activeCommunity.principalName}</span>
                     </span>
                   </div>
                   {canManagePrincipal && (
-                    <span className="text-amber-700 font-semibold text-[11px] shrink-0">
-                      可置顶 · 审核上架
+                    <span className="text-slate-400 text-[11px] shrink-0">
+                      管理权限
                     </span>
                   )}
                 </div>
@@ -1843,54 +1799,52 @@ export function CommunityDiscoverView({
               />
 
               {/* Invariant Activity Leaderboard: Active Members & Trending Feed */}
-              <section className="pt-5 space-y-3">
+              <section className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                    <span>活跃度排行</span>
+                  <h3 className="text-[13px] font-semibold text-slate-900 flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 text-slate-400" />
+                    <span>活跃排行</span>
                   </h3>
-                  <div className="inline-flex items-center p-0.5 rounded-md bg-slate-100 text-[11px]">
+                  <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100/90 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setRankingTab('users')}
-                      className={`px-2 py-0.5 rounded font-semibold cursor-pointer transition-colors ${
+                      className={`px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors ${
                         rankingTab === 'users'
                           ? 'bg-white text-slate-900 shadow-2xs'
                           : 'text-slate-500 hover:text-slate-800'
                       }`}
                     >
-                      活跃成员
+                      成员
                     </button>
                     <button
                       type="button"
                       onClick={() => setRankingTab('posts')}
-                      className={`px-2 py-0.5 rounded font-semibold cursor-pointer transition-colors ${
+                      className={`px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors ${
                         rankingTab === 'posts'
                           ? 'bg-white text-slate-900 shadow-2xs'
                           : 'text-slate-500 hover:text-slate-800'
                       }`}
                     >
-                      热门动态
+                      热帖
                     </button>
                   </div>
                 </div>
 
                 {rankingTab === 'users' ? (
                   activeUserRankings.length === 0 ? (
-                    <p className="text-xs text-slate-500">暂无活跃记录，发帖互动即可上榜。</p>
+                    <p className="text-xs text-slate-400">暂无活跃记录。</p>
                   ) : (
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       {activeUserRankings.map((member, index) => {
                         const rank = index + 1;
                         const isFollowed = followedSet.has(member.key);
-                        const rankBadgeCls =
+                        const rankCls =
                           rank === 1
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : rank === 2
-                              ? 'bg-slate-100 text-slate-700 border-slate-200'
-                              : rank === 3
-                                ? 'bg-orange-50 text-orange-700 border-orange-200'
-                                : 'bg-white text-slate-400 border-transparent';
+                            ? 'text-amber-600 font-semibold'
+                            : rank <= 3
+                              ? 'text-slate-700 font-semibold'
+                              : 'text-slate-400 font-normal';
                         return (
                           <div
                             key={member.key}
@@ -1898,7 +1852,7 @@ export function CommunityDiscoverView({
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <span
-                                className={`w-5 h-5 rounded-md border text-[11px] font-mono font-bold tabular-nums inline-flex items-center justify-center shrink-0 ${rankBadgeCls}`}
+                                className={`w-4 text-center text-xs font-mono tabular-nums shrink-0 ${rankCls}`}
                               >
                                 {rank}
                               </span>
@@ -1910,20 +1864,17 @@ export function CommunityDiscoverView({
                               />
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1 min-w-0">
-                                  <span className="font-semibold text-slate-900 truncate">
+                                  <span className="font-medium text-slate-900 truncate text-[13px]">
                                     {member.name}
                                   </span>
                                   {member.isPrincipal && (
-                                    <span className="px-1 py-[0.5px] rounded bg-amber-50 border border-amber-200/80 text-amber-800 text-[9px] font-semibold shrink-0">
-                                      主理
+                                    <span className="text-slate-400 text-[10px] shrink-0">
+                                      · 主理
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[11px] text-slate-500 truncate font-mono tabular-nums">
+                                <div className="text-[11px] text-slate-400 truncate font-mono tabular-nums">
                                   {member.postsCount > 0 ? `${member.postsCount} 帖` : member.role}
-                                  {member.postsCount > 0 && member.interactionsCount > 0
-                                    ? ` · ${member.interactionsCount} 互动`
-                                    : ''}
                                   {' · '}
                                   热度 {member.activityScore}
                                 </div>
@@ -1932,31 +1883,19 @@ export function CommunityDiscoverView({
 
                             <div className="shrink-0">
                               {member.isSelf ? (
-                                <span className="px-2 py-0.5 rounded-md bg-slate-50 text-[10px] font-medium text-slate-400">
-                                  本人
-                                </span>
+                                <span className="text-[11px] text-slate-400">本人</span>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => onToggleFollowEntity(member.key)}
                                   title={isFollowed ? '已关注（点击取消）' : `关注 ${member.name}`}
-                                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
                                     isFollowed
-                                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                                      : 'border-slate-200 bg-white text-slate-700 hover:text-blue-700 hover:border-blue-200'
+                                      ? 'bg-slate-100 text-slate-500 hover:bg-slate-200/70'
+                                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                                   }`}
                                 >
-                                  {isFollowed ? (
-                                    <>
-                                      <UserCheck className="w-3 h-3" />
-                                      <span>已关注</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <UserPlus className="w-3 h-3" />
-                                      <span>关注</span>
-                                    </>
-                                  )}
+                                  <span>{isFollowed ? '已关注' : '+ 关注'}</span>
                                 </button>
                               )}
                             </div>
@@ -1966,19 +1905,17 @@ export function CommunityDiscoverView({
                     </div>
                   )
                 ) : trendingPostsRanking.length === 0 ? (
-                  <p className="text-xs text-slate-500">暂无热门动态。</p>
+                  <p className="text-xs text-slate-400">暂无热门动态。</p>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {trendingPostsRanking.map((p, index) => {
                       const rank = index + 1;
-                      const rankBadgeCls =
+                      const rankCls =
                         rank === 1
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : rank === 2
-                            ? 'bg-slate-100 text-slate-700 border-slate-200'
-                            : rank === 3
-                              ? 'bg-orange-50 text-orange-700 border-orange-200'
-                              : 'bg-white text-slate-400 border-transparent';
+                          ? 'text-amber-600 font-semibold'
+                          : rank <= 3
+                            ? 'text-slate-700 font-semibold'
+                            : 'text-slate-400 font-normal';
                       const typeInfo = POST_TYPE_META[p.type] || POST_TYPE_META.discussion;
                       return (
                         <button
@@ -1988,20 +1925,20 @@ export function CommunityDiscoverView({
                           className="w-full text-left flex items-start gap-2 text-xs group cursor-pointer"
                         >
                           <span
-                            className={`w-5 h-5 mt-0.5 rounded-md border text-[11px] font-mono font-bold tabular-nums inline-flex items-center justify-center shrink-0 ${rankBadgeCls}`}
+                            className={`w-4 mt-0.5 text-center text-xs font-mono tabular-nums shrink-0 ${rankCls}`}
                           >
                             {rank}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="font-semibold text-slate-900 group-hover:text-blue-700 leading-snug line-clamp-2 transition-colors">
+                            <div className="text-[13px] font-medium text-slate-800 group-hover:text-blue-600 leading-snug line-clamp-2 transition-colors">
                               {p.title}
                             </div>
-                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 font-mono tabular-nums">
-                              <span className="font-sans text-slate-400">{typeInfo.label}</span>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400 font-mono tabular-nums">
+                              <span className="font-sans">{typeInfo.label}</span>
                               <span>·</span>
-                              <span>{p.likes} 赞同</span>
+                              <span>{p.likes} 赞</span>
                               <span>·</span>
-                              <span>{p.comments.length} 讨论</span>
+                              <span>{p.comments.length} 评</span>
                             </div>
                           </div>
                         </button>

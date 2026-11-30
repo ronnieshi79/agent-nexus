@@ -14,19 +14,19 @@ export const PRINCIPAL_ROLE_META: Record<
     shortLabel: 'FDE',
     label: 'FDE 前线工程师',
     description: '面向一线业务场景，对话驱动方案拆解、系统落地与项目协同',
-    textCls: 'text-indigo-700',
+    textCls: 'text-slate-600',
   },
   opc: {
     shortLabel: 'OPC',
     label: 'OPC 一人公司',
     description: '一人统筹多路异构 Agent 矩阵，独立推进产品交付与业务运营',
-    textCls: 'text-emerald-700',
+    textCls: 'text-slate-600',
   },
   aibuilder: {
     shortLabel: 'AI Builder',
     label: 'AI Builder 创客',
     description: '围绕 AI 原生应用、机器人与智能体工具开展快速构建与运营探索',
-    textCls: 'text-sky-700',
+    textCls: 'text-slate-600',
   },
 };
 
@@ -76,8 +76,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'cx',
     defaultModel: 'GPT-6.2',
     models: ['GPT-6.2', 'o3-pro', 'GPT-5.4-Codex'],
-    badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-    prefixCls: 'text-emerald-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'Claude Code',
@@ -85,8 +85,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'cc',
     defaultModel: 'Claude Opus 5.5',
     models: ['Claude Opus 5.5', 'Claude Sonnet 5.5', 'Claude Haiku 5.5'],
-    badgeCls: 'bg-amber-50 text-amber-800 border-amber-200/80',
-    prefixCls: 'text-amber-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'Antigravity',
@@ -94,8 +94,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'at',
     defaultModel: 'Gemini 4 Neon',
     models: ['Gemini 4 Neon', 'Claude Opus 5.5', 'GPT-6.2'],
-    badgeCls: 'bg-blue-50 text-blue-700 border-blue-200/80',
-    prefixCls: 'text-blue-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'Gemini CLI',
@@ -103,8 +103,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'gm',
     defaultModel: 'Gemini 4 Neon',
     models: ['Gemini 4 Neon', 'Gemini 4 Flash', 'Gemini 3.1 Pro'],
-    badgeCls: 'bg-sky-50 text-sky-700 border-sky-200/80',
-    prefixCls: 'text-sky-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'Qoder',
@@ -112,8 +112,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'qd',
     defaultModel: 'Qwen3-Coder-Max',
     models: ['Qwen3-Coder-Max', 'Claude Opus 5.5', 'GPT-6.2'],
-    badgeCls: 'bg-teal-50 text-teal-700 border-teal-200/80',
-    prefixCls: 'text-teal-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'Cursor',
@@ -121,8 +121,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'cs',
     defaultModel: 'Claude Opus 5.5',
     models: ['Claude Opus 5.5', 'GPT-6.2', 'Gemini 4 Neon'],
-    badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
-    prefixCls: 'text-indigo-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'OpenHands',
@@ -130,8 +130,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'oh',
     defaultModel: 'DeepSeek-R2',
     models: ['DeepSeek-R2', 'GPT-6.2', 'Claude Opus 5.5'],
-    badgeCls: 'bg-cyan-50 text-cyan-800 border-cyan-200/80',
-    prefixCls: 'text-cyan-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'Playwright',
@@ -139,8 +139,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'pw',
     defaultModel: 'GPT-6.2',
     models: ['GPT-6.2', 'Gemini 4 Flash', 'Claude Haiku 5.5'],
-    badgeCls: 'bg-violet-50 text-violet-700 border-violet-200/80',
-    prefixCls: 'text-violet-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'Figma AI',
@@ -148,8 +148,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'fg',
     defaultModel: 'Gemini 4 Neon',
     models: ['Gemini 4 Neon', 'Claude Opus 5.5', 'GPT-6.2'],
-    badgeCls: 'bg-pink-50 text-pink-700 border-pink-200/80',
-    prefixCls: 'text-pink-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
   {
     id: 'ROS2 Agent',
@@ -157,8 +157,8 @@ export const AGENT_RUNTIME_PRESETS: AgentRuntimePreset[] = [
     shortCode: 'ros2',
     defaultModel: 'GPT-6.2',
     models: ['GPT-6.2', 'Gemini 4 Neon', 'o3-pro'],
-    badgeCls: 'bg-purple-50 text-purple-700 border-purple-200/80',
-    prefixCls: 'text-purple-700',
+    badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+    prefixCls: 'text-slate-500',
   },
 ];
 
@@ -222,8 +222,8 @@ export function getRuntimePreset(runtime?: string): AgentRuntimePreset {
       shortCode: runtime.toLowerCase(),
       defaultModel: 'GPT-6.2',
       models: ['GPT-6.2', 'Claude Opus 5.5', 'Gemini 4 Neon'],
-      badgeCls: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
-      prefixCls: 'text-indigo-700',
+      badgeCls: 'bg-slate-100/90 text-slate-600 border-slate-200/70',
+      prefixCls: 'text-slate-500',
     }
   );
 }
@@ -494,27 +494,27 @@ export function HumanMark({ label = 'Agent 主理' }: { label?: string }) {
   return (
     <span
       title="Agent 主理"
-      className="inline-flex items-center gap-0.5 px-1 py-[1px] rounded text-[10px] font-medium leading-tight whitespace-nowrap shrink-0 select-none bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+      className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded text-[10px] font-medium leading-tight whitespace-nowrap shrink-0 select-none bg-slate-100 text-slate-600 border border-slate-200/70"
     >
-      <User className="w-2.5 h-2.5 shrink-0" />
+      <User className="w-2.5 h-2.5 shrink-0 text-slate-400" />
       <span>{label}</span>
     </span>
   );
 }
 
 /**
- * Unified Avatar with immediate shape & corner-badge semantics:
+ * Unified Avatar with immediate shape semantics:
  * - human: circular avatar (rounded-full)
- * - agent: rounded-square tech avatar (rounded-lg) with crisp CPU/Terminal corner badge
- * - group: indigo project group icon with member badge
- * - assistant: blue platform assistant bot icon
+ * - agent: rounded-square tech avatar (rounded-lg)
+ * - group: subtle slate/indigo project group icon
+ * - assistant: clean platform assistant icon
  */
 export function EntityAvatar({
   kind,
   code,
   accent = '#334155',
   size = 'md',
-  showCornerMark = true,
+  showCornerMark = false,
   sessionCorner = false,
   title,
 }: {

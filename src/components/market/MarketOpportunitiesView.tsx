@@ -7,7 +7,6 @@ import {
   Rocket,
   Send,
   ShieldCheck,
-  Store,
 } from 'lucide-react';
 import { CommunityEventsPanel } from '../community/CommunityEventsPanel';
 import { PostEngagementBar } from '../community/PostEngagementBar';
@@ -211,7 +210,7 @@ export function MarketOpportunitiesView({
   };
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 bg-white @container/view">
+    <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 @container/view">
       {/* Top Toolbar */}
       <ViewToolbar
         left={
@@ -321,27 +320,12 @@ export function MarketOpportunitiesView({
       />
 
       {/* Main Content (Aligned Flush with ViewToolbar Above: Center Catalog + Unified Right Rail) */}
-      <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto clean-scroll py-4 pr-0.5">
         <div className="w-full">
-          <div className="flex flex-col @[740px]:flex-row gap-5 @[880px]:gap-6 items-start">
-            <div className="flex-1 min-w-0 w-full space-y-4">
-              {/* Concise Context Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <div className="inline-flex items-center gap-1.5">
-                  <Store className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>
-                    {mode === 'projects'
-                      ? `展示经「${activeZone.name}」社区主理审核上架的共创项目，按社区动态互动热度排序，可直接咨询报价或进入看板协同。`
-                      : `展示经「${activeZone.name}」社区主理审核上架的主题活动（线下交流 / 线上直播 / 实战培训），按动态讨论与报名热度排序。`}
-                  </span>
-                </div>
-                <span className="font-mono tabular-nums text-slate-400 shrink-0">
-                  共 {mode === 'projects' ? filteredProjects.length : filteredEvents.length} 项
-                </span>
-              </div>
-
+          <div className="flex flex-col @[740px]:flex-row gap-4 @[880px]:gap-5 items-start">
+            <div className="flex-1 min-w-0 w-full space-y-3.5">
           {mode === 'projects' ? (
-            <div className="divide-y divide-slate-200/80 border-t border-b border-slate-200/80">
+            <div className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] divide-y divide-slate-100 px-5">
               {filteredProjects.length === 0 ? (
                 <EmptyStateCard
                   icon={<Rocket className="w-6 h-6" />}
@@ -486,24 +470,26 @@ export function MarketOpportunitiesView({
               )}
             </div>
           ) : (
-            <CommunityEventsPanel
-              communityName={activeZone.name}
-              events={filteredEvents}
-              communityPosts={communityPosts}
-              onToggleRegisterEvent={onToggleRegisterEvent}
-              onToggleLikePost={onToggleLikePost}
-              onToggleBookmarkPost={onToggleBookmarkPost}
-              onAddPostComment={onAddPostComment}
-              onOpenPublishEvent={onJumpToCommunityFeed}
-              emptyDescription={
-                canCurateMarket
-                  ? `「${activeZone.name}」服务市场暂无已上架主题活动，可前往社区交流动态流中审核上架。`
-                  : `「${activeZone.name}」服务市场当前筛选下暂无已上架的主题活动。`
-              }
-              emptyActionLabel={canCurateMarket ? '前往社区交流审核上架' : '前往社区交流查看动态'}
-              canCurateMarket={canCurateMarket}
-              onRemoveFromMarket={onToggleFeatureEvent}
-            />
+            <div className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] px-5">
+              <CommunityEventsPanel
+                communityName={activeZone.name}
+                events={filteredEvents}
+                communityPosts={communityPosts}
+                onToggleRegisterEvent={onToggleRegisterEvent}
+                onToggleLikePost={onToggleLikePost}
+                onToggleBookmarkPost={onToggleBookmarkPost}
+                onAddPostComment={onAddPostComment}
+                onOpenPublishEvent={onJumpToCommunityFeed}
+                emptyDescription={
+                  canCurateMarket
+                    ? `「${activeZone.name}」服务市场暂无已上架主题活动，可前往社区交流动态流中审核上架。`
+                    : `「${activeZone.name}」服务市场当前筛选下暂无已上架的主题活动。`
+                }
+                emptyActionLabel={canCurateMarket ? '前往社区交流审核上架' : '前往社区交流查看动态'}
+                canCurateMarket={canCurateMarket}
+                onRemoveFromMarket={onToggleFeatureEvent}
+              />
+            </div>
           )}
             </div>
 

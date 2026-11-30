@@ -5,6 +5,12 @@
     --font-display: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
     --font-body: 'Noto Sans SC', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --surface-canvas: #f6f7f9;
+    --surface-card: #ffffff;
+    --surface-subtle: #f1f3f6;
+    --ink-primary: #0f172a;
+    --ink-secondary: #475569;
+    --ink-muted: #94a3b8;
   }
 
   html, body, #root {
@@ -13,14 +19,17 @@
 
   body {
     font-family: var(--font-body);
-    background-color: #ffffff;
-    color: #09090b;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
 
   .font-mono {

@@ -114,22 +114,19 @@ export function CommunityInlineComposer({
     mode: CommunityPostType;
     label: string;
     icon: typeof Rocket;
-    iconCls: string;
   }[] = [
-    { mode: 'project', label: '项目', icon: Rocket, iconCls: 'text-blue-600' },
-    { mode: 'event', label: '活动', icon: CalendarDays, iconCls: 'text-violet-600' },
-    { mode: 'skill_share', label: 'Skill', icon: Blocks, iconCls: 'text-amber-600' },
-    { mode: 'agn_recommend', label: 'Agent', icon: Sparkles, iconCls: 'text-indigo-600' },
-    { mode: 'announcement', label: '公告', icon: Megaphone, iconCls: 'text-slate-500' },
+    { mode: 'project', label: '项目', icon: Rocket },
+    { mode: 'event', label: '活动', icon: CalendarDays },
+    { mode: 'skill_share', label: 'Skill', icon: Blocks },
+    { mode: 'agn_recommend', label: 'Agent', icon: Sparkles },
+    { mode: 'announcement', label: '公告', icon: Megaphone },
   ];
 
   return (
     <form
       onSubmit={handleSubmit}
-      className={`rounded-xl border transition-colors px-3.5 pt-3 pb-2.5 ${
-        focused || canSubmit
-          ? 'border-slate-300 bg-white'
-          : 'border-slate-200/90 bg-slate-50/55 hover:border-slate-300/80'
+      className={`rounded-xl bg-white border transition-all px-4 pt-3.5 pb-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
+        focused || canSubmit ? 'border-slate-300' : 'border-slate-200/75 hover:border-slate-300/80'
       }`}
     >
       {showTitleInput && (
@@ -138,7 +135,7 @@ export function CommunityInlineComposer({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="可选标题（留空将自动提取首句）"
-          className="w-full bg-transparent border-b border-slate-200/80 pb-1.5 mb-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400"
+          className="w-full bg-transparent border-b border-slate-100 pb-2 mb-2 text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-slate-300"
         />
       )}
 
@@ -155,10 +152,10 @@ export function CommunityInlineComposer({
         onChange={(e) => setContent(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={`在「${communityName}」分享观点、实战复盘，或直接发起讨论...`}
-        className="w-full bg-transparent text-[13px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none resize-none"
+        className="w-full bg-transparent text-[14px] leading-[1.65] text-slate-900 placeholder:text-slate-400 focus:outline-none resize-none"
       />
 
-      <div className="mt-2 pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2 flex-wrap">
+      <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-0.5 flex-wrap">
           {structuredTriggers.map((item) => {
             const Icon = item.icon;
@@ -167,9 +164,9 @@ export function CommunityInlineComposer({
                 key={item.mode}
                 type="button"
                 onClick={() => onOpenStructuredComposer(item.mode, content.trim() || undefined)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-950 hover:bg-slate-100/90 cursor-pointer transition-colors whitespace-nowrap"
+                className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 cursor-pointer transition-colors whitespace-nowrap"
               >
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${item.iconCls}`} />
+                <Icon className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-slate-700 transition-colors" />
                 <span>{item.label}</span>
               </button>
             );
@@ -177,10 +174,10 @@ export function CommunityInlineComposer({
           <button
             type="button"
             onClick={handleInsertHashtag}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100/90 cursor-pointer transition-colors whitespace-nowrap"
+            className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 cursor-pointer transition-colors whitespace-nowrap"
             title="插入话题标签"
           >
-            <Hash className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+            <Hash className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-slate-700 transition-colors" />
             <span>话题</span>
           </button>
         </div>
@@ -189,10 +186,10 @@ export function CommunityInlineComposer({
           <button
             type="button"
             onClick={() => setShowTitleInput((prev) => !prev)}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
               showTitleInput
                 ? 'bg-slate-100 text-slate-900'
-                : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/70'
+                : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/80'
             }`}
             title={showTitleInput ? '收起标题栏' : '添加可选标题'}
           >
@@ -204,10 +201,10 @@ export function CommunityInlineComposer({
             <button
               type="button"
               onClick={() => setPinPost((prev) => !prev)}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
                 pinPost
-                  ? 'bg-amber-50 text-amber-800'
-                  : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/70'
+                  ? 'bg-amber-50 text-amber-700'
+                  : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/80'
               }`}
               title="主理置顶此条动态"
             >
@@ -219,7 +216,7 @@ export function CommunityInlineComposer({
           <button
             type="submit"
             disabled={!canSubmit}
-            className="h-7 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="h-7 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-medium text-white cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
             发布
           </button>

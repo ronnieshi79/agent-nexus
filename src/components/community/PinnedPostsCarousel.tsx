@@ -64,14 +64,14 @@ export function PinnedPostsCarousel({
 
   return (
     <section
-      className="py-5 space-y-2.5"
+      className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-4 space-y-3"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       aria-label="主理置顶轮播"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <Pin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+        <h3 className="text-[13px] font-semibold text-slate-900 flex items-center gap-1.5">
+          <Pin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span>主理置顶</span>
         </h3>
 
@@ -84,7 +84,7 @@ export function PinnedPostsCarousel({
               type="button"
               onClick={handlePrev}
               aria-label="上一条置顶"
-              className="w-6 h-6 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="w-6 h-6 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -92,19 +92,19 @@ export function PinnedPostsCarousel({
               type="button"
               onClick={handleNext}
               aria-label="下一条置顶"
-              className="w-6 h-6 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-900 inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="w-6 h-6 rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : (
-          <span className="text-[11px] font-mono tabular-nums text-slate-400">1 条置顶</span>
+          <span className="text-[11px] font-mono tabular-nums text-slate-400">1 条</span>
         )}
       </div>
 
-      <div className="rounded-lg bg-amber-50/45 border border-amber-200/70 p-3 space-y-2 transition-colors">
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 min-w-0">
-          <span className="font-semibold text-amber-800 shrink-0">{typeLabel}</span>
+      <div className="rounded-lg bg-slate-50/85 p-3 space-y-2 transition-colors">
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-400 min-w-0">
+          <span className="font-medium text-slate-600 shrink-0">{typeLabel}</span>
           <span className="text-slate-300" aria-hidden="true">·</span>
           <span className="truncate">{displayEntityName(current.authorName)}</span>
           <span className="text-slate-300" aria-hidden="true">·</span>
@@ -116,10 +116,10 @@ export function PinnedPostsCarousel({
           onClick={() => onFocusPost(current.id)}
           className="block w-full text-left group cursor-pointer space-y-1"
         >
-          <div className="text-xs font-bold text-slate-900 group-hover:text-blue-700 leading-snug line-clamp-2 transition-colors">
+          <div className="text-[13px] font-semibold text-slate-900 group-hover:text-blue-600 leading-snug line-clamp-2 transition-colors">
             {current.title}
           </div>
-          <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
+          <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
             {current.content}
           </p>
         </button>
@@ -135,10 +135,10 @@ export function PinnedPostsCarousel({
                   aria-selected={idx === safeIndex}
                   aria-label={`查看第 ${idx + 1} 条置顶`}
                   onClick={() => setActiveIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  className={`h-1 rounded-full transition-all cursor-pointer ${
                     idx === safeIndex
-                      ? 'w-4 bg-amber-600'
-                      : 'w-1.5 bg-amber-300/80 hover:bg-amber-400'
+                      ? 'w-4 bg-slate-700'
+                      : 'w-1.5 bg-slate-300 hover:bg-slate-400'
                   }`}
                 />
               ))}
@@ -152,7 +152,7 @@ export function PinnedPostsCarousel({
           <button
             type="button"
             onClick={() => onFocusPost(current.id)}
-            className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-800 hover:text-amber-950 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-0.5 text-xs font-medium text-slate-600 hover:text-slate-950 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             <span>定位原帖</span>
             <ArrowUpRight className="w-3 h-3" />

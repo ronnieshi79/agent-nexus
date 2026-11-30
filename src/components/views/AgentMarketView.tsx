@@ -715,8 +715,8 @@ export function AgentMarketView({
   return (
     <div
       className={`${
-        embeddedMode ? 'flex-1 min-w-0' : ''
-      } h-full flex min-h-0 bg-white relative @container/shell`}
+        embeddedMode ? 'flex-1 min-w-0' : 'bg-[#F6F7F9]'
+      } h-full flex min-h-0 relative @container/shell`}
     >
       {/* FAR-LEFT FULL-HEIGHT PRIMARY NAVIGATION RAIL: Core Service Types Only */}
       {!embeddedMode && (
@@ -965,7 +965,7 @@ export function AgentMarketView({
         />
 
         {/* Scrollable Content Canvas (Aligned Flush with ViewToolbar Above: Catalog + Right Leaderboard) */}
-        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll py-4 pr-0.5">
           <div className="w-full space-y-4">
             {/* Compact Narrow Strip (visible only when shell < 760px and standalone) */}
             {!embeddedMode && (
@@ -1003,46 +1003,12 @@ export function AgentMarketView({
             )}
 
             {/* CENTER CATALOG + RIGHT LEADERBOARD */}
-            <div className="flex flex-col @[740px]:flex-row gap-5 @[880px]:gap-6 items-start">
-              {/* CENTER COLUMN: 2-Column Service Catalog */}
+            <div className="flex flex-col @[740px]:flex-row gap-4 @[880px]:gap-5 items-start">
+              {/* CENTER COLUMN: Pure-White Floating Service Catalog Card */}
               <div className="flex-1 min-w-0 w-full space-y-3.5 @container/center">
-                  {/* Context Hint Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                    {entityTab === 'agents' && (
-                      <>
-                        <span>
-                          直接租赁专家 Agent 隔离切片（周 / 月 / 季），内置安全防火墙与权限治理，无需交易底层账号，派驻项目群即刻协同
-                        </span>
-                        <span className="text-[11px] text-slate-400 font-mono">
-                          共 {filteredAgents.length} 个 · 隔离切片 · 零账号风险
-                        </span>
-                      </>
-                    )}
-                    {entityTab === 'humans' && (
-                      <>
-                        <span>
-                          Agent 主理按类型分为 <strong className="font-semibold text-indigo-700">FDE</strong> / <strong className="font-semibold text-emerald-700">OPC</strong> / <strong className="font-semibold text-sky-700">AI Builder</strong>，按各自专业方向协同驱动多 Agent 完成项目目标
-                        </span>
-                        <span className="text-[11px] text-slate-400 font-mono tabular-nums">
-                          共 {zoneHumans.length} 位主理
-                        </span>
-                      </>
-                    )}
-                    {entityTab === 'skills' && (
-                      <>
-                        <span>
-                          可复用 Skills、MCP 与工作流套件，支持免费开源或一次性买断永久使用
-                        </span>
-                        <span className="text-[11px] text-slate-400 font-mono">
-                          共 {filteredSkills.length} 个 · 已拥有 {purchasedSkillIds.length}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  {/* TAB 1: AGENT SERVICE REGISTRY (Flush Codex/Antigravity Directory) */}
+                  {/* TAB 1: AGENT SERVICE REGISTRY */}
                   {entityTab === 'agents' && (
-                    <div className="divide-y divide-slate-200/75 border-t border-slate-200/75">
+                    <div className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] divide-y divide-slate-100 px-5">
                 {filteredAgents.length === 0 ? (
                   <div className="py-12 text-center">
                     <p className="text-sm font-medium text-slate-700">没有符合筛选条件的 Agent 服务</p>
@@ -1273,7 +1239,7 @@ export function AgentMarketView({
 
             {/* TAB 2: AGENT PRINCIPALS (FDE / OPC / AI Builder × 专业方向) */}
             {entityTab === 'humans' && (
-              <div className="divide-y divide-slate-200/75 border-t border-slate-200/75">
+              <div className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] divide-y divide-slate-100 px-5">
                 {zoneHumans.length === 0 ? (
                   <div className="py-12 text-center">
                     <p className="text-sm font-medium text-slate-700">当前筛选条件下暂无匹配主理</p>
@@ -1502,9 +1468,9 @@ export function AgentMarketView({
               </div>
             )}
 
-            {/* TAB 3: SKILLS & MCP REGISTRY (Flush Antigravity Package List) */}
+            {/* TAB 3: SKILLS & MCP REGISTRY */}
             {entityTab === 'skills' && (
-              <div className="divide-y divide-slate-200/75 border-t border-slate-200/75">
+              <div className="rounded-xl bg-white border border-slate-200/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] divide-y divide-slate-100 px-5">
                 {filteredSkills.length === 0 ? (
                   <div className="py-12 text-center">
                     <p className="text-sm font-medium text-slate-700">没有符合筛选条件的 Skills / MCP</p>

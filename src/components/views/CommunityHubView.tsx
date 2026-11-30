@@ -326,42 +326,36 @@ export function CommunityHubView({
     label: string;
     count: number;
     icon: typeof Flame;
-    tint: string;
   }[] = [
     {
       id: 'social_all',
       label: '全部动态',
       count: zonePosts.length,
       icon: Flame,
-      tint: 'text-sky-600',
     },
     {
       id: 'social_following',
       label: '我的关注',
       count: followingPostsCount,
       icon: UserCheck,
-      tint: 'text-indigo-600',
     },
     {
       id: 'social_mine',
       label: '我的发布',
       count: myPublishedCount,
       icon: FileText,
-      tint: 'text-blue-600',
     },
     {
       id: 'social_favorites',
       label: '收藏点赞',
       count: favoritesPostsCount,
       icon: Bookmark,
-      tint: 'text-amber-600',
     },
     {
       id: 'social_comments',
       label: '我的评论',
       count: myCommentsCount,
       icon: MessageSquare,
-      tint: 'text-emerald-600',
     },
   ];
 
@@ -370,42 +364,36 @@ export function CommunityHubView({
     label: string;
     count: number;
     icon: typeof Cpu;
-    tint: string;
   }[] = [
     {
       id: 'service_agents',
       label: '专家 Agent',
       count: marketplaceAgents.length,
       icon: Cpu,
-      tint: 'text-indigo-500',
     },
     {
       id: 'service_humans',
       label: 'Agent 主理',
       count: zoneHumansCount,
       icon: Briefcase,
-      tint: 'text-emerald-600',
     },
     {
       id: 'service_skills',
       label: 'Skills / MCP',
       count: zoneSkillsCount,
       icon: Blocks,
-      tint: 'text-amber-600',
     },
     {
       id: 'service_projects',
       label: '共创项目',
       count: curatedProjectsCount,
       icon: Rocket,
-      tint: 'text-blue-600',
     },
     {
       id: 'service_events',
       label: '主题活动',
       count: curatedEventsCount,
       icon: CalendarDays,
-      tint: 'text-violet-600',
     },
   ];
 
@@ -427,7 +415,13 @@ export function CommunityHubView({
                 disabled={!hasCommunityAccess}
                 label={item.label}
                 count={item.count}
-                icon={<Icon className={`w-3.5 h-3.5 shrink-0 ${item.tint}`} />}
+                icon={
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active ? 'text-slate-900' : 'text-slate-400'
+                    }`}
+                  />
+                }
                 onClick={() => onChangeTab(item.id)}
               />
             );
@@ -435,7 +429,7 @@ export function CommunityHubView({
         </div>
 
         {/* Group 2: Service Market */}
-        <div className="space-y-0.5 pt-2.5 border-t border-slate-100">
+        <div className="space-y-0.5 pt-3 border-t border-slate-200/70">
           <RailSectionLabel>服务市场</RailSectionLabel>
           {serviceItems.map((item) => {
             const Icon = item.icon;
@@ -447,7 +441,13 @@ export function CommunityHubView({
                 variant="primary"
                 label={item.label}
                 count={item.count}
-                icon={<Icon className={`w-3.5 h-3.5 shrink-0 ${item.tint}`} />}
+                icon={
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active ? 'text-slate-900' : 'text-slate-400'
+                    }`}
+                  />
+                }
                 onClick={() => onChangeTab(item.id)}
               />
             );
@@ -458,7 +458,7 @@ export function CommunityHubView({
       {/* RIGHT MAIN CONTENT: Narrow-Screen Selector Bar + Embedded Service or Social View */}
       <div className="flex-1 min-w-0 flex flex-col h-full min-h-0">
         {/* Compact Narrow-Screen Bar (< 760px) */}
-        <div className="@[760px]/shell:hidden shrink-0 border-b border-slate-200 bg-white py-2">
+        <div className="@[760px]/shell:hidden shrink-0 border-b border-slate-200/75 bg-transparent py-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {[...socialItems, ...serviceItems].map((item) => {
               const Icon = item.icon;

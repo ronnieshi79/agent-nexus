@@ -13,7 +13,7 @@ export const WORKSPACE_MAX_WIDTH_CLASS = 'max-w-[1160px] mx-auto w-full';
 export function CenteredWorkspaceShell({
   children,
   overlays,
-  canvasClass = 'bg-white',
+  canvasClass = 'bg-[#F6F7F9]',
 }: {
   children: ReactNode;
   overlays?: ReactNode;
@@ -78,7 +78,7 @@ export function WorkspacePrimaryRail({
 
 export function RailSectionLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="px-2.5 pt-1 pb-1 text-[11px] font-medium text-slate-400 tracking-wide">
+    <div className="px-3 pt-1 pb-1.5 text-[11px] font-medium text-slate-400 tracking-wide">
       {children}
     </div>
   );
@@ -104,27 +104,27 @@ export function RailNavButton({
   const cls =
     variant === 'primary'
       ? active
-        ? 'bg-slate-100 text-slate-950 font-semibold'
-        : 'text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
+        ? 'bg-white text-slate-950 font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.06]'
+        : 'text-slate-600 hover:bg-white/70 hover:text-slate-950 font-normal'
       : active
-        ? 'bg-slate-100/90 text-slate-950 font-semibold'
-        : 'text-slate-500 hover:bg-slate-100/60 hover:text-slate-900 font-medium';
+        ? 'bg-white/95 text-slate-950 font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.05)] ring-1 ring-slate-900/[0.05]'
+        : 'text-slate-500 hover:bg-white/60 hover:text-slate-900 font-normal';
 
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${cls}`}
+      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${cls}`}
     >
-      <span className="inline-flex items-center gap-2 min-w-0 truncate">
+      <span className="inline-flex items-center gap-2.5 min-w-0 truncate">
         {icon}
         <span className="truncate">{label}</span>
       </span>
       {count !== undefined && (
         <span
           className={`text-[11px] font-mono tabular-nums shrink-0 ${
-            active ? 'text-slate-600' : 'text-slate-400'
+            active ? 'text-slate-500 font-medium' : 'text-slate-400'
           }`}
         >
           {count}
@@ -153,7 +153,7 @@ export function ViewToolbar({
 }) {
   return (
     <div
-      className={`shrink-0 bg-white border-b border-slate-200/80 pt-3.5 pb-2.5 ${
+      className={`shrink-0 bg-transparent border-b border-slate-200/70 pt-4 pb-3 ${
         padded ? WORKSPACE_GUTTER_CLASS : ''
       }`}
     >
@@ -352,7 +352,7 @@ export function ToolbarSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-8 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 rounded-lg pl-8 pr-7 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/15 transition-colors"
+        className="w-full h-8 bg-white border border-slate-200/80 hover:border-slate-300 focus:border-slate-400 rounded-lg pl-8 pr-7 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/5 shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition-colors"
       />
       {value && (
         <button

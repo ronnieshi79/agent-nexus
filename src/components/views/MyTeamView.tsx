@@ -1164,7 +1164,7 @@ export function MyTeamView({
     zoneId ? zones.find((z) => z.id === zoneId)?.name : undefined;
 
   return (
-    <div className="h-full min-h-0 flex flex-col bg-white relative @container/shell">
+    <div className="h-full min-h-0 flex flex-col bg-[#F6F7F9] relative @container/shell">
       <div
         className={`${WORKSPACE_SHELL_MAX_WIDTH} ${WORKSPACE_GUTTER_CLASS} flex-1 min-h-0 flex gap-6 lg:gap-7`}
       >
@@ -1211,7 +1211,7 @@ export function MyTeamView({
           />
         </div>
 
-        <div className="pt-3 border-t border-slate-100 space-y-1">
+        <div className="pt-3 border-t border-slate-200/70 space-y-1">
           <RailSectionLabel>空间资源</RailSectionLabel>
           <RailNavButton
             variant="primary"
@@ -1691,7 +1691,7 @@ export function MyTeamView({
         />
 
         {/* Scrollable Roster Canvas */}
-        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll py-4 pr-0.5">
           <div className="w-full space-y-4">
             {/* Compact Narrow Strip (visible only when shell < 760px) */}
             <div className="@[760px]/shell:hidden space-y-2">
@@ -1890,31 +1890,8 @@ export function MyTeamView({
               />
             ) : teamSection === 'agents' ? (
               <>
-                {/* Concise Context Line */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="text-xs text-slate-500">
-                    {ownershipTab === 'private' && (
-                      <span>自有挂载的自建 Agent 成员，支持模型底座配置、Skills/MCP 挂载及按需上架社区服务市场</span>
-                    )}
-                    {ownershipTab === 'external' && (
-                      <span>按周 / 按月 / 按季度租赁的专家 Agent 成员，可统一查看运行状态、续租或发起沟通</span>
-                    )}
-                    {ownershipTab === 'all' && (
-                      <span>
-                        统一管理自有自建与社区租赁的专家 Agent 成员，支持模型底座、Skills/MCP 与租期管理
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-slate-400 shrink-0">
-                    <span className="hidden md:inline text-[11px]">
-                      评级 S/A+/A · 支持周/月/季租赁
-                    </span>
-                    <span className="font-mono tabular-nums">共 {displayedAgents.length} 个 Agent</span>
-                  </div>
-                </div>
-
                 {displayedAgents.length === 0 ? (
-                  <div className="py-14 text-center border-y border-slate-200/75 space-y-3">
+                  <div className="py-14 text-center rounded-xl bg-white border border-slate-200/75 space-y-3">
                     <p className="text-sm font-medium text-slate-700">当前筛选下暂无 Agent 节点</p>
                     <div className="flex items-center justify-center gap-2">
                       {(categoryFilter !== 'all' ||
@@ -1945,9 +1922,9 @@ export function MyTeamView({
                     </div>
                   </div>
                 ) : (
-                  <div className="border-t border-b border-slate-200/80 bg-white mb-16">
+                  <div className="rounded-xl border border-slate-200/75 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden mb-16">
                     {/* Desktop Column Header */}
-                    <div className="hidden @[860px]:grid @[860px]:grid-cols-[minmax(0,1.05fr)_minmax(220px,0.9fr)_104px_148px_136px] @[860px]:items-center @[860px]:gap-4 px-2 py-2.5 bg-[#FAFAFA] border-b border-slate-200/80 text-[11px] font-semibold text-slate-500">
+                    <div className="hidden @[860px]:grid @[860px]:grid-cols-[minmax(0,1.05fr)_minmax(220px,0.9fr)_104px_148px_136px] @[860px]:items-center @[860px]:gap-4 px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-500">
                       <div>专家 Agent</div>
                       <div>Skills / MCP</div>
                       <div>运行状态</div>

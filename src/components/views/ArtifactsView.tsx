@@ -326,12 +326,8 @@ export function ArtifactsView({
                   count={item.count}
                   icon={
                     <Icon
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        item.id === 'starred'
-                          ? 'text-amber-500'
-                          : active
-                            ? 'text-slate-900'
-                            : 'text-slate-400'
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-slate-900' : 'text-slate-400'
                       }`}
                     />
                   }
@@ -341,29 +337,14 @@ export function ArtifactsView({
             })}
           </div>
 
-          <div className="space-y-0.5 pt-2.5 border-t border-slate-100">
+          <div className="space-y-0.5 pt-3 border-t border-slate-200/70">
             <RailSectionLabel>产物类型</RailSectionLabel>
             {[
-              { id: 'all' as const, label: '全部类型', icon: FolderOpen, tint: 'text-slate-400' },
-              { id: 'docs' as const, label: '文档 · Docs', icon: FileText, tint: 'text-sky-600' },
-              {
-                id: 'slides' as const,
-                label: '演示稿 · Slides',
-                icon: Presentation,
-                tint: 'text-orange-600',
-              },
-              {
-                id: 'design' as const,
-                label: '设计素材 · Design',
-                icon: Palette,
-                tint: 'text-violet-600',
-              },
-              {
-                id: 'code' as const,
-                label: '代码与架构 · Code',
-                icon: Code2,
-                tint: 'text-emerald-600',
-              },
+              { id: 'all' as const, label: '全部类型', icon: FolderOpen },
+              { id: 'docs' as const, label: '文档 · Docs', icon: FileText },
+              { id: 'slides' as const, label: '演示稿 · Slides', icon: Presentation },
+              { id: 'design' as const, label: '设计素材 · Design', icon: Palette },
+              { id: 'code' as const, label: '代码与架构 · Code', icon: Code2 },
             ].map((item) => {
               const Icon = item.icon;
               const active = categoryGroup === item.id;
@@ -376,7 +357,9 @@ export function ArtifactsView({
                   count={categoryCounts[item.id]}
                   icon={
                     <Icon
-                      className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-slate-900' : item.tint}`}
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-slate-900' : 'text-slate-400'
+                      }`}
                     />
                   }
                   onClick={() => setCategoryGroup(item.id)}
@@ -468,7 +451,7 @@ export function ArtifactsView({
         />
 
         {/* Scrollable Canvas */}
-        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll py-4 pr-0.5">
           <div className="space-y-4">
             {/* Narrow-Screen Scope Tabs (< 760px) */}
             <div className="@[760px]/shell:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5">
