@@ -50,7 +50,7 @@ import {
   ToolbarSearch,
   ViewToolbar,
   WORKSPACE_GUTTER_CLASS,
-  WORKSPACE_MAX_WIDTH_CLASS,
+  WORKSPACE_SHELL_MAX_WIDTH,
   WorkspacePrimaryRail,
 } from '../shared/ViewToolbar';
 import type {
@@ -1164,8 +1164,11 @@ export function MyTeamView({
     zoneId ? zones.find((z) => z.id === zoneId)?.name : undefined;
 
   return (
-    <div className="h-full flex min-h-0 bg-white relative @container/shell">
-      {/* FAR-LEFT PRIMARY NAVIGATION RAIL: Two Symmetric Core Groups (Agent 团队 + 空间资源) */}
+    <div className="h-full min-h-0 flex flex-col bg-white relative @container/shell">
+      <div
+        className={`${WORKSPACE_SHELL_MAX_WIDTH} ${WORKSPACE_GUTTER_CLASS} flex-1 min-h-0 flex gap-6 lg:gap-7`}
+      >
+      {/* LEFT LIGHTWEIGHT DIRECTORY: Two Symmetric Core Groups (Agent 团队 + 空间资源) */}
       <WorkspacePrimaryRail ariaLabel="AGN空间导航">
         <div className="space-y-1">
           <RailSectionLabel>Agent 团队</RailSectionLabel>
@@ -1688,8 +1691,8 @@ export function MyTeamView({
         />
 
         {/* Scrollable Roster Canvas */}
-        <div className={`flex-1 min-h-0 overflow-y-auto clean-scroll bg-white ${WORKSPACE_GUTTER_CLASS} py-5`}>
-          <div className={`${WORKSPACE_MAX_WIDTH_CLASS} space-y-4`}>
+        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+          <div className="w-full space-y-4">
             {/* Compact Narrow Strip (visible only when shell < 760px) */}
             <div className="@[760px]/shell:hidden space-y-2">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -2858,6 +2861,7 @@ export function MyTeamView({
             </div>
           </div>
         </div>
+      </div>
 
         {/* Unified Centered Modal: Single Entry for Adding / Editing Private or External Agents */}
         <ModalShell

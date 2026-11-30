@@ -1,9 +1,35 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 
-/** Shared horizontal gutter and max-width tokens so ViewToolbar and page content stay mathematically flush-aligned */
-export const WORKSPACE_GUTTER_CLASS = 'px-4 sm:px-6 lg:px-8';
-export const WORKSPACE_MAX_WIDTH_CLASS = 'max-w-[1360px] mx-auto w-full';
+/** Shared centered desktop container & outer horizontal gutter tokens */
+export const WORKSPACE_SHELL_MAX_WIDTH = 'max-w-[1160px] mx-auto w-full';
+export const WORKSPACE_GUTTER_CLASS = 'px-4 sm:px-6';
+export const WORKSPACE_MAX_WIDTH_CLASS = 'max-w-[1160px] mx-auto w-full';
+
+/**
+ * Unified centered desktop shell shared by AGN社区 (3-col), AGN空间 (2-col), and Artifacts (2-col).
+ * Keeps left directory + main vertical workspace aligned along one consistent 1160px centered axis.
+ */
+export function CenteredWorkspaceShell({
+  children,
+  overlays,
+  canvasClass = 'bg-white',
+}: {
+  children: ReactNode;
+  overlays?: ReactNode;
+  canvasClass?: string;
+}) {
+  return (
+    <div className={`h-full min-h-0 flex flex-col ${canvasClass} relative @container/shell`}>
+      <div
+        className={`${WORKSPACE_SHELL_MAX_WIDTH} ${WORKSPACE_GUTTER_CLASS} flex-1 min-h-0 flex gap-6 lg:gap-7`}
+      >
+        {children}
+      </div>
+      {overlays}
+    </div>
+  );
+}
 
 /**
  * Subtle typographic brand backdrop rendered uniformly near the bottom whitespace of every module's left menu rail.
@@ -24,8 +50,8 @@ export function RailBrandBackdrop({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * Full-height far-left primary filter rail shared across Market, Community, Kanban, Team, and Artifacts.
- * Anchored at the far-left edge so the right-side ViewToolbar (search & secondary filters) aligns flush with content.
+ * Lightweight, borderless left directory rail inside CenteredWorkspaceShell (GitHub Settings / Xueqiu style).
+ * Replaces the full-bleed gray wall with clean transparent typography aligned flush with the main column.
  */
 export function WorkspacePrimaryRail({
   ariaLabel,
@@ -41,7 +67,7 @@ export function WorkspacePrimaryRail({
   return (
     <aside
       aria-label={ariaLabel}
-      className="hidden @[760px]/shell:flex flex-col w-[192px] @[1280px]/shell:w-[208px] shrink-0 border-r border-slate-200/80 bg-[#FAFAFA] overflow-y-auto clean-scroll px-2.5 py-3"
+      className="hidden @[760px]/shell:flex flex-col w-[184px] shrink-0 bg-transparent overflow-y-auto clean-scroll pt-4 pb-6"
     >
       <div className="space-y-3">{children}</div>
       {showBackdrop && <RailBrandBackdrop />}
@@ -78,18 +104,18 @@ export function RailNavButton({
   const cls =
     variant === 'primary'
       ? active
-        ? 'bg-slate-200/75 text-slate-950 font-semibold'
-        : 'text-slate-600 hover:bg-slate-200/40 hover:text-slate-900 font-medium'
+        ? 'bg-slate-100 text-slate-950 font-semibold'
+        : 'text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
       : active
-        ? 'bg-slate-200/60 text-slate-950 font-semibold'
-        : 'text-slate-500 hover:bg-slate-200/35 hover:text-slate-900 font-medium';
+        ? 'bg-slate-100/90 text-slate-950 font-semibold'
+        : 'text-slate-500 hover:bg-slate-100/60 hover:text-slate-900 font-medium';
 
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${cls}`}
+      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${cls}`}
     >
       <span className="inline-flex items-center gap-2 min-w-0 truncate">
         {icon}
@@ -109,25 +135,29 @@ export function RailNavButton({
 }
 
 /**
- * Unified single-row workspace toolbar container shared across Market, Community, Kanban, Team, etc.
- * All child mini-widgets conform to a strict 32px (h-8) control height and 1px hairline grammar.
+ * Flush column-scoped workspace toolbar seated at the top of the right main column.
+ * Stays bounded to the main column width rather than cutting across the entire desktop viewport.
  */
 export function ViewToolbar({
   left,
   right,
   subStrip,
-  maxWidthClass = WORKSPACE_MAX_WIDTH_CLASS,
+  padded = false,
 }: {
   left: ReactNode;
   right?: ReactNode;
   /** Optional thin strip rendered ONLY when active contextual filters/banners exist */
   subStrip?: ReactNode;
-  /** Override max-width container class if a specific view uses a custom width */
-  maxWidthClass?: string;
+  /** Add horizontal gutter only when rendered outside CenteredWorkspaceShell */
+  padded?: boolean;
 }) {
   return (
-    <div className={`shrink-0 bg-white border-b border-slate-200/80 ${WORKSPACE_GUTTER_CLASS} py-2`}>
-      <div className={`${maxWidthClass} flex flex-wrap items-center justify-between gap-x-3 gap-y-2`}>
+    <div
+      className={`shrink-0 bg-white border-b border-slate-200/80 pt-3.5 pb-2.5 ${
+        padded ? WORKSPACE_GUTTER_CLASS : ''
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex items-center gap-2 flex-wrap min-w-0">{left}</div>
         {right && (
           <div className="flex items-center gap-2 flex-wrap min-w-0 ml-auto justify-end">
@@ -135,7 +165,7 @@ export function ViewToolbar({
           </div>
         )}
       </div>
-      {subStrip && <div className={`${maxWidthClass} mt-2`}>{subStrip}</div>}
+      {subStrip && <div className="mt-2">{subStrip}</div>}
     </div>
   );
 }

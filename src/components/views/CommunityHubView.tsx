@@ -34,6 +34,7 @@ import type {
 } from '../../types/agentnexus';
 import { displayEntityName } from '../shared/EntityIdentity';
 import {
+  CenteredWorkspaceShell,
   RailNavButton,
   RailSectionLabel,
   WorkspacePrimaryRail,
@@ -409,8 +410,8 @@ export function CommunityHubView({
   ];
 
   return (
-    <div className="h-full flex min-h-0 bg-white relative @container/shell">
-      {/* FAR-LEFT PRIMARY NAVIGATION RAIL: Community Exchange + Service Market + Whitespace Slogan Backdrop */}
+    <CenteredWorkspaceShell>
+      {/* LEFT LIGHTWEIGHT DIRECTORY: Community Exchange + Service Market */}
       <WorkspacePrimaryRail ariaLabel="AGN社区导航">
         {/* Group 1: Community Social & Exchange */}
         <div className="space-y-0.5">
@@ -426,13 +427,7 @@ export function CommunityHubView({
                 disabled={!hasCommunityAccess}
                 label={item.label}
                 count={item.count}
-                icon={
-                  <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      active ? 'text-sky-300' : item.tint
-                    }`}
-                  />
-                }
+                icon={<Icon className={`w-3.5 h-3.5 shrink-0 ${item.tint}`} />}
                 onClick={() => onChangeTab(item.id)}
               />
             );
@@ -452,13 +447,7 @@ export function CommunityHubView({
                 variant="primary"
                 label={item.label}
                 count={item.count}
-                icon={
-                  <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      active ? 'text-sky-300' : item.tint
-                    }`}
-                  />
-                }
+                icon={<Icon className={`w-3.5 h-3.5 shrink-0 ${item.tint}`} />}
                 onClick={() => onChangeTab(item.id)}
               />
             );
@@ -469,7 +458,7 @@ export function CommunityHubView({
       {/* RIGHT MAIN CONTENT: Narrow-Screen Selector Bar + Embedded Service or Social View */}
       <div className="flex-1 min-w-0 flex flex-col h-full min-h-0">
         {/* Compact Narrow-Screen Bar (< 760px) */}
-        <div className="@[760px]/shell:hidden shrink-0 border-b border-slate-200 bg-white px-4 py-2">
+        <div className="@[760px]/shell:hidden shrink-0 border-b border-slate-200 bg-white py-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             {[...socialItems, ...serviceItems].map((item) => {
               const Icon = item.icon;
@@ -654,6 +643,6 @@ export function CommunityHubView({
           })()}
         </div>
       </div>
-    </div>
+    </CenteredWorkspaceShell>
   );
 }

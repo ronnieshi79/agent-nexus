@@ -16,8 +16,6 @@ import {
   ToolbarDropdown,
   ToolbarSearch,
   ViewToolbar,
-  WORKSPACE_GUTTER_CLASS,
-  WORKSPACE_MAX_WIDTH_CLASS,
 } from '../shared/ViewToolbar';
 import type {
   CommunityEvent,
@@ -323,9 +321,9 @@ export function MarketOpportunitiesView({
       />
 
       {/* Main Content (Aligned Flush with ViewToolbar Above: Center Catalog + Unified Right Rail) */}
-      <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-slate-50/70">
-        <div className={`${WORKSPACE_MAX_WIDTH_CLASS} ${WORKSPACE_GUTTER_CLASS} py-5`}>
-          <div className="flex flex-col @[820px]:flex-row gap-4 @[1100px]:gap-5 items-start">
+      <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+        <div className="w-full">
+          <div className="flex flex-col @[740px]:flex-row gap-5 @[880px]:gap-6 items-start">
             <div className="flex-1 min-w-0 w-full space-y-4">
               {/* Concise Context Strip */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">

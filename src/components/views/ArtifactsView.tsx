@@ -32,14 +32,14 @@ import type {
   ProjectWorkspace,
   WorkflowTask,
 } from '../../types/agentnexus';
+import { ArtifactDriveCard } from '../artifacts/ArtifactDriveCard';
 import {
+  CenteredWorkspaceShell,
   RailNavButton,
   RailSectionLabel,
   ToolbarDropdown,
   ToolbarSearch,
   ViewToolbar,
-  WORKSPACE_GUTTER_CLASS,
-  WORKSPACE_MAX_WIDTH_CLASS,
   WorkspacePrimaryRail,
 } from '../shared/ViewToolbar';
 
@@ -302,105 +302,9 @@ export function ArtifactsView({
     setShareNote('');
   };
 
-  const renderCardThumbnail = (art: ProjectArtifact) => {
-    if (art.kind === 'design') {
-      const palette = art.designSpec?.palette || ['#0f172a', '#6366f1', '#a78bfa', '#f5f3ff'];
-      return (
-        <div className="h-28 rounded-t-xl bg-gradient-to-br from-violet-50 via-purple-50/60 to-indigo-50/70 border-b border-slate-100 p-3 flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold text-violet-700 bg-white/90 px-2 py-0.5 rounded border border-violet-200/70">
-              Design Board
-            </span>
-            <div className="flex items-center -space-x-1">
-              {palette.slice(0, 5).map((hex, i) => (
-                <span
-                  key={`${hex}-${i}`}
-                  className="w-4 h-4 rounded-full border border-white shadow-2xs"
-                  style={{ backgroundColor: hex }}
-                  title={hex}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(art.designSpec?.components || ['配色规范', '组件规范', '页面原型'])
-              .slice(0, 3)
-              .map((comp) => (
-                <div
-                  key={comp}
-                  className="bg-white/90 border border-violet-200/60 rounded-md px-2 py-1.5 text-[10px] font-medium text-slate-700 truncate"
-                >
-                  {comp}
-                </div>
-              ))}
-          </div>
-        </div>
-      );
-    }
-
-    if (art.kind === 'ppt') {
-      const firstSlide = art.slides?.[0];
-      return (
-        <div className="h-28 rounded-t-xl bg-gradient-to-br from-orange-50/90 via-amber-50/60 to-rose-50/50 border-b border-slate-100 p-3 flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold text-amber-800 bg-white/90 px-2 py-0.5 rounded border border-amber-200/70">
-              Slides · {art.slides?.length || 1} 页
-            </span>
-            <Presentation className="w-3.5 h-3.5 text-amber-600/80" />
-          </div>
-          <div className="bg-white/95 rounded-lg border border-amber-200/60 px-2.5 py-2 shadow-2xs">
-            <div className="text-[11px] font-bold text-slate-800 truncate">
-              {firstSlide?.heading || art.title}
-            </div>
-            <div className="text-[10px] text-slate-500 truncate mt-0.5">
-              {firstSlide?.bullets?.[0] || art.summary}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    if (art.kind === 'code_test' || art.kind === 'architecture') {
-      return (
-        <div className="h-28 rounded-t-xl bg-slate-900 border-b border-slate-800 p-3 flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-mono font-semibold text-emerald-300">
-              {art.kind === 'code_test' ? 'Code & Test' : 'Architecture'}
-            </span>
-            <span className="text-[10px] font-mono text-slate-400">{art.version}</span>
-          </div>
-          <pre className="text-[10px] leading-relaxed font-mono text-slate-300 line-clamp-3 whitespace-pre-wrap overflow-hidden">
-            {art.content}
-          </pre>
-        </div>
-      );
-    }
-
-    // Docs (PRD / Solution)
-    return (
-      <div className="h-28 rounded-t-xl bg-gradient-to-br from-sky-50/80 via-slate-50 to-blue-50/50 border-b border-slate-100 p-3 flex flex-col justify-between overflow-hidden">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-semibold text-sky-700 bg-white/90 px-2 py-0.5 rounded border border-sky-200/70">
-            {KIND_META[art.kind].label}
-          </span>
-          <FileText className="w-3.5 h-3.5 text-sky-600/70" />
-        </div>
-        <div className="bg-white/90 rounded-lg border border-slate-200/70 px-2.5 py-2 space-y-1">
-          <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
-            {art.summary}
-          </p>
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div
-      className={`${
-        embeddedMode ? 'flex-1 min-w-0' : ''
-      } h-full flex min-h-0 bg-white relative @container/shell`}
-    >
-      {/* FAR-LEFT PRIMARY NAVIGATION RAIL: Claude-style Scopes + Artifact Categories (Standalone Only) */}
+  const workspaceInner = (
+    <>
+      {/* LEFT LIGHTWEIGHT NAVIGATION DIRECTORY (Standalone Only) */}
       {!embeddedMode && (
         <WorkspacePrimaryRail ariaLabel="Artifacts 导航">
           <div className="space-y-0.5">
@@ -423,12 +327,10 @@ export function ArtifactsView({
                   icon={
                     <Icon
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        active
-                          ? item.id === 'starred'
-                            ? 'text-amber-300'
-                            : 'text-sky-300'
-                          : item.id === 'starred'
-                            ? 'text-amber-500'
+                        item.id === 'starred'
+                          ? 'text-amber-500'
+                          : active
+                            ? 'text-slate-900'
                             : 'text-slate-400'
                       }`}
                     />
@@ -566,10 +468,8 @@ export function ArtifactsView({
         />
 
         {/* Scrollable Canvas */}
-        <div
-          className={`flex-1 min-h-0 overflow-y-auto clean-scroll bg-white ${WORKSPACE_GUTTER_CLASS} py-5`}
-        >
-          <div className={`${WORKSPACE_MAX_WIDTH_CLASS} space-y-5`}>
+        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+          <div className="space-y-4">
             {/* Narrow-Screen Scope Tabs (< 760px) */}
             <div className="@[760px]/shell:hidden flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {(
@@ -612,14 +512,8 @@ export function ArtifactsView({
                           ? '分享给我的 Artifacts'
                           : '标星收藏'}
                   </span>
-                  <span className="text-slate-300">·</span>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums">{filteredArtifacts.length} 项</span>
-                  <span className="hidden sm:inline text-slate-300">·</span>
-                  <span className="hidden sm:inline text-[11px] text-slate-400">
-                    {scopeTab === 'yours'
-                      ? '自动汇聚你在项目群聊与任务对话中输入上传的文件与参考资料'
-                      : '自动汇聚对话中 AI 生成的 PPT、分析报告、图片与代码，以及你对话上传的文件'}
-                  </span>
                 </div>
                 {(categoryGroup !== 'all' || projectFilter !== 'all' || sourceFilter !== 'all' || searchKeyword.trim()) && (
                   <button
@@ -664,101 +558,23 @@ export function ArtifactsView({
                   </p>
                 </div>
               ) : viewMode === 'grid' ? (
-                <div className="grid grid-cols-1 @[560px]:grid-cols-2 @[980px]:grid-cols-3 gap-4">
-                  {filteredArtifacts.map((art) => {
-                    const kindMeta = KIND_META[art.kind];
-                    const srcMeta = SOURCE_META[art.sourceType];
-                    const proj = workspaceMap.get(art.projectId);
-
-                    return (
-                      <article
-                        key={art.id}
-                        onClick={() => setPreviewId(art.id)}
-                        className="group bg-white rounded-xl border border-slate-200 hover:border-slate-300 hover:shadow-xs transition-all flex flex-col justify-between cursor-pointer overflow-hidden"
-                      >
-                        <div>
-                          {renderCardThumbnail(art)}
-                          <div className="p-3.5 space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-1">
-                                {art.title}
-                              </h3>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onToggleStarArtifact(art.id);
-                                }}
-                                title={art.starred ? '取消标星' : '标星收藏'}
-                                className={`p-1 rounded-md shrink-0 cursor-pointer transition-colors ${
-                                  art.starred
-                                    ? 'text-amber-500 hover:bg-amber-50'
-                                    : 'text-slate-300 hover:text-amber-500 hover:bg-slate-100'
-                                }`}
-                              >
-                                <Star
-                                  className="w-3.5 h-3.5"
-                                  fill={art.starred ? 'currentColor' : 'none'}
-                                />
-                              </button>
-                            </div>
-
-                            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                              {art.summary}
-                            </p>
-
-                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px]">
-                              <span
-                                className={`inline-flex items-center px-1.5 py-0.5 rounded border font-semibold ${kindMeta.badgeCls}`}
-                              >
-                                {kindMeta.label}
-                              </span>
-                              <span
-                                className={`inline-flex items-center px-1.5 py-0.5 rounded border font-medium ${srcMeta.cls}`}
-                              >
-                                {srcMeta.label}
-                                {art.sourceTaskId ? ` #${art.sourceTaskId}` : ''}
-                              </span>
-                              {proj && (
-                                <span className="text-slate-500 truncate max-w-[120px]">
-                                  · {proj.name}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2 text-[11px]">
-                          <span className="text-slate-500 truncate min-w-0">
-                            {art.ownership === 'shared' && art.sharedByName
-                              ? `来自 ${art.sharedByName}`
-                              : art.authorName}{' '}
-                            · {art.updatedAt}
-                          </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPreviewId(art.id);
-                              }}
-                              title="分享到对话或查看详情"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 cursor-pointer"
-                            >
-                              <Share2 className="w-3 h-3 text-blue-600" />
-                              <span>分享</span>
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+                <div className="grid grid-cols-1 @[480px]:grid-cols-2 @[720px]:grid-cols-3 gap-3.5">
+                  {filteredArtifacts.map((art) => (
+                    <ArtifactDriveCard
+                      key={art.id}
+                      artifact={art}
+                      projectName={workspaceMap.get(art.projectId)?.name}
+                      onOpenPreview={(id) => setPreviewId(id)}
+                      onToggleStar={onToggleStarArtifact}
+                      onCopyContent={handleCopyContent}
+                      onDelete={onDeleteArtifact}
+                    />
+                  ))}
                 </div>
               ) : (
-                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+                <div className="border-y border-slate-200/80 divide-y divide-slate-100">
                   {filteredArtifacts.map((art) => {
                     const kindMeta = KIND_META[art.kind];
-                    const srcMeta = SOURCE_META[art.sourceType];
                     const KindIcon = kindMeta.icon;
                     const proj = workspaceMap.get(art.projectId);
 
@@ -766,77 +582,43 @@ export function ArtifactsView({
                       <div
                         key={art.id}
                         onClick={() => setPreviewId(art.id)}
-                        className="px-4 py-3.5 hover:bg-slate-50/80 transition-colors flex flex-col @[760px]:flex-row @[760px]:items-center justify-between gap-3 cursor-pointer"
+                        className="py-2.5 px-1.5 -mx-1.5 rounded-lg hover:bg-slate-50 transition-colors flex items-center justify-between gap-3 cursor-pointer"
                       >
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <span
-                            className={`w-9 h-9 rounded-lg border inline-flex items-center justify-center shrink-0 mt-0.5 ${kindMeta.badgeCls}`}
-                          >
-                            <KindIcon className="w-4 h-4" />
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <KindIcon className="w-4 h-4 text-slate-500 shrink-0" />
+                          <span className="text-[13px] font-semibold text-slate-900 truncate">
+                            {art.title}
                           </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-bold text-slate-900 truncate">
-                                {art.title}
-                              </span>
-                              <span
-                                className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold ${kindMeta.badgeCls}`}
-                              >
-                                {kindMeta.label}
-                              </span>
-                              <span
-                                className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium ${srcMeta.cls}`}
-                              >
-                                {srcMeta.label}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
-                              {art.summary}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mt-1">
-                              <span>{proj?.name || '个人产物'}</span>
-                              <span className="text-slate-300">·</span>
-                              <span>
-                                {art.ownership === 'shared' && art.sharedByName
-                                  ? `分享自 ${art.sharedByName}`
-                                  : `作者 ${art.authorName}`}
-                              </span>
-                              <span className="text-slate-300">·</span>
-                              <span className="font-mono text-[10px]">{art.version}</span>
-                              <span className="text-slate-300">·</span>
-                              <span>{art.updatedAt}</span>
-                            </div>
-                          </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0 self-end @[760px]:self-center">
+                        <div className="hidden sm:flex items-center gap-2 text-[11px] text-slate-500 shrink-0">
+                          <span className="truncate max-w-[140px]">
+                            {proj?.name || art.authorName}
+                          </span>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums text-slate-400">
+                            {art.updatedAt}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               onToggleStarArtifact(art.id);
                             }}
-                            className={`p-1.5 rounded-lg border cursor-pointer ${
+                            aria-label={art.starred ? '取消标星' : '标星收藏'}
+                            className={`p-1.5 rounded-md cursor-pointer transition-colors ${
                               art.starred
-                                ? 'border-amber-200 bg-amber-50 text-amber-500'
-                                : 'border-slate-200 bg-white text-slate-400 hover:text-amber-500'
+                                ? 'text-amber-500 hover:bg-amber-50'
+                                : 'text-slate-300 hover:text-amber-500 hover:bg-slate-100'
                             }`}
                           >
                             <Star
                               className="w-3.5 h-3.5"
                               fill={art.starred ? 'currentColor' : 'none'}
                             />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPreviewId(art.id);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
-                          >
-                            <Share2 className="w-3.5 h-3.5 text-blue-600" />
-                            <span>查看 / 分享</span>
                           </button>
                         </div>
                       </div>
@@ -848,9 +630,10 @@ export function ArtifactsView({
           </div>
         </div>
       </div>
+    </>
+  );
 
-      {/* SLIDE-IN PREVIEW & SHARE DRAWER */}
-      {previewArtifact && (
+  const previewDrawer = previewArtifact ? (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
             className="fixed inset-0 bg-slate-900/35"
@@ -1143,7 +926,20 @@ export function ArtifactsView({
             </div>
           </aside>
         </div>
-      )}
-    </div>
+  ) : null;
+
+  if (embeddedMode) {
+    return (
+      <div className="flex-1 min-w-0 h-full flex min-h-0 bg-white relative @container/shell">
+        {workspaceInner}
+        {previewDrawer}
+      </div>
+    );
+  }
+
+  return (
+    <CenteredWorkspaceShell overlays={previewDrawer}>
+      {workspaceInner}
+    </CenteredWorkspaceShell>
   );
 }

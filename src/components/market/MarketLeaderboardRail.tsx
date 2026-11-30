@@ -328,7 +328,7 @@ export function MarketLeaderboardRail({
   return (
     <aside
       aria-label="服务市场热度榜与热门活动"
-      className="w-full @[820px]:w-[268px] @[1040px]:w-[288px] shrink-0 @[820px]:sticky @[820px]:top-4 @[820px]:border-l @[820px]:border-slate-200/80 @[820px]:pl-5 divide-y divide-slate-200/80"
+      className="w-full @[740px]:w-[252px] @[880px]:w-[272px] shrink-0 @[740px]:sticky @[740px]:top-4 @[740px]:border-l @[740px]:border-slate-200/80 @[740px]:pl-5 divide-y divide-slate-200/80"
     >
       {/* BLOCK 1: 服务榜单（基于社区互动与履约算法，自动轮播切换品类） */}
       <section

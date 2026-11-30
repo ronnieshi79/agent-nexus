@@ -964,9 +964,9 @@ export function AgentMarketView({
           }
         />
 
-        {/* Scrollable Content Canvas (Aligned Flush with ViewToolbar Above: 2-Col Catalog + Right Leaderboard) */}
-        <div className={`flex-1 min-h-0 overflow-y-auto clean-scroll bg-slate-50/70 ${WORKSPACE_GUTTER_CLASS} py-5`}>
-          <div className={`${WORKSPACE_MAX_WIDTH_CLASS} space-y-4`}>
+        {/* Scrollable Content Canvas (Aligned Flush with ViewToolbar Above: Catalog + Right Leaderboard) */}
+        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll bg-white py-4 pr-0.5">
+          <div className="w-full space-y-4">
             {/* Compact Narrow Strip (visible only when shell < 760px and standalone) */}
             {!embeddedMode && (
               <div className="@[760px]/shell:hidden space-y-2">
@@ -1002,8 +1002,8 @@ export function AgentMarketView({
               </div>
             )}
 
-            {/* CENTER 2-COL CATALOG + RIGHT LEADERBOARD */}
-            <div className="flex flex-col @[820px]:flex-row gap-4 @[1100px]:gap-5 items-start">
+            {/* CENTER CATALOG + RIGHT LEADERBOARD */}
+            <div className="flex flex-col @[740px]:flex-row gap-5 @[880px]:gap-6 items-start">
               {/* CENTER COLUMN: 2-Column Service Catalog */}
               <div className="flex-1 min-w-0 w-full space-y-3.5 @container/center">
                   {/* Context Hint Bar */}
